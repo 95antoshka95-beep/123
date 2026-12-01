@@ -113,30 +113,38 @@ function details(f){
  if(!f?.record)return f?.note||'Сделка пока не прикреплена.';
  return [f.record.entity==='mcdsoft_property'?'Объект недвижимости':'Сделка',...dealFields(f).map(([label,value])=>label+' · '+value),f.note].filter(Boolean).join('\n');
 }
-function factsCard(f){
- const host=el('facts'),open=el('crmOpen');host.replaceChildren();open.hidden=true;
+let factsKey=null,factsData=null;
+function factsWait(){const sk=element('div','','skel');sk.append(element('i'),element('i'),element('i'),element('i'),element('i'));el('facts').replaceChildren(sk);factsKey=factsData=''}
+function drawFacts(){const v=chat.view;factsCard(v.facts,v.help==='type'?'type':v.help==='stage'&&v.step!=='signed'?'stage':'')}
+function factsCard(f,hot){
+ const host=el('facts'),open=el('crmOpen'),data=JSON.stringify(f||null),k=data+hot;if(k===factsKey)return;
+ const anim=ready&&data!==factsData;factsKey=k;factsData=data;host.classList.remove('in');if(anim){void host.offsetWidth;host.classList.add('in')}
+ host.replaceChildren();open.hidden=true;
  if(!f?.record){host.append(element('p',f?.note||'Сделка пока не прикреплена. Вставь ссылку — помощник прочитает экран, тип заселения и даты.','empty'));return}
  const r=f.record,c=f.card||{},deal=element('div','','deal');
  deal.append(element('div',r.entity==='mcdsoft_property'?'Объект недвижимости':'Сделка','id'));if(c.house)deal.append(element('div',c.house,'addr'));
- if(f.stage){const s=element('div','','screen');s.append(element('small','Экран заселения'),element('b',f.stage));if(f.date)s.append(element('span','Переход · '+crmDate(f.date)));deal.append(s)}
+ if(f.stage){const s=element('div','','screen');s.append(element('small','Экран заселения'),element('b',f.stage));if(f.date)s.append(element('span','Переход · '+crmDate(f.date)));if(hot==='stage')s.classList.add('hot');deal.append(s)}
  const dl=element('dl','','kv');
- for(const [label,value] of dealFields(f)){if(label==='Дом'||label==='Экран заселения'||label==='Время перехода')continue;const d=element('div'),dd=element('dd');if(label==='Тип заселения'||label==='Способ подписания')dd.append(element('span',value,'tag '+(/офлайн/i.test(value)?'a':label==='Тип заселения'?'o':'g')));else dd.textContent=value;d.append(element('dt',label),dd);dl.append(d)}
+ for(const [label,value] of dealFields(f)){if(label==='Дом'||label==='Экран заселения'||label==='Время перехода')continue;const d=element('div'),dd=element('dd');if(label==='Тип заселения'||label==='Способ подписания')dd.append(element('span',value,'tag '+(/офлайн/i.test(value)?'a':label==='Тип заселения'?'o':'g')));else dd.textContent=value;if(hot==='type'&&label==='Тип заселения')d.classList.add('hot');d.append(element('dt',label),dd);dl.append(d)}
  if(dl.children.length)deal.append(dl);if(f.note)deal.append(element('div',f.note,'note'));host.append(deal);
  open.href=r.url||('https://crm.onlinecrm.tech/main.aspx?etn='+r.entity+'&id='+r.id+'&pagetype=entityrecord');open.hidden=false;
 }
 function trailCard(){
- const host=el('trail');host.replaceChildren();const ms=chat.messages;
+ const host=el('trail'),had=host.children.length;host.replaceChildren();const ms=chat.messages;
  for(let i=0;i<ms.length;i++){const m=ms[i];if(m.me||m.crm)continue;const next=ms.slice(i+1).find(x=>x.me);const st=element('div','','st'+(next?' ch':m.end?' end':''));
   st.append(element('small',m.text.split('\n')[0].slice(0,110)),next?element('b',next.text.replace(/https?:\/\/\S+/gi,'').trim()||'Ссылка CRM'):element('b',m.end?'Готово':'Ожидает ответа',m.end?'':'w'));host.append(st)}
+ if(ready)[...host.children].forEach((c,i)=>{if(i>=had)c.classList.add('in')});
  el('trailCard').hidden=!host.children.length;
 }
+function toast(t){const n=el('toast');n.textContent=t;n.classList.remove('on');void n.offsetWidth;n.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>n.classList.remove('on'),2600)}
+function copied(b,label){b.textContent='✓ Скопировано';b.classList.add('ok');setTimeout(()=>{b.textContent=label;b.classList.remove('ok')},1800)}
 function addClientScript(box,text){
  if(!text)return;
  const section=element('section','','client-script');
  const title=element('strong','Скрипт для клиента');
  const content=element('p',text);
  const copy=button('⧉ Скопировать скрипт',async()=>{
-  try{await navigator.clipboard.writeText(text);copy.textContent='✓ Скопировано'}
+  try{await navigator.clipboard.writeText(text);copied(copy,'⧉ Скопировать скрипт');toast('Скрипт скопирован')}
   catch{
    const field=element('textarea');
    field.value=text;field.readOnly=true;field.setAttribute('aria-label','Скрипт для копирования');
@@ -148,34 +156,37 @@ function addClientScript(box,text){
 }
 function showChoices(v){const host=el('choices');host.replaceChildren();host.className='';if(!v.options.length)return;
 const f=v.facts||{},candidate=v.help==='type'?f.type:v.help==='stage'&&v.step!=='signed'?f.stage:null;
-const pick=v.options.find(s=>same(s,candidate));if(pick)host.append(button('Подтвердить · '+pick,()=>submit(pick,pick,'crm'),'suggest'));
+const pick=v.options.find(s=>same(s,candidate));
+if(pick){const b=button('',()=>submit(pick,pick,'crm'),'suggest'),t=element('span','','st');t.append(element('small','из CRM · '+(v.help==='type'?'тип заселения':'экран заселения')),element('b',pick));b.append(t,element('span','Подтвердить','go'),element('kbd','Enter'));b.setAttribute('aria-label','Подтвердить · '+pick);host.append(b)}
 const first=v.step==='start',long=!first&&v.options.length>8,box=element('div','',long?'list':first?'cards':'pills');if(first&&!chat.turn)host.className='first';
-const fill=q=>{box.replaceChildren();v.options.forEach((s,i)=>{if(!norm(s).includes(norm(q)))return;const b=button(s,()=>submit(s,s));if(first)b.textContent=({'Отказывается сам вносить комментарии':'Отказ от самостоятельной правки','Задаёт вопрос о документах УК':'Вопрос о документах УК','Изменить данные в документах':'Исправить данные'})[s]||s;if(first)b.prepend(element('i',['−','✎','↺','?','≡'][i]||'·'));if(!first&&!long)b.style.animationDelay=(i*25)+'ms';box.append(b)});if(!box.children.length)box.append(element('p','Совпадений нет.'))};fill('');
+const fill=(q,anim)=>{box.replaceChildren();v.options.forEach((s,i)=>{if(!norm(s).includes(norm(q)))return;const crm=s===pick,b=button(s,()=>crm?submit(s,s,'crm'):submit(s,s));if(first)b.textContent=({'Отказывается сам вносить комментарии':'Отказ от самостоятельной правки','Задаёт вопрос о документах УК':'Вопрос о документах УК','Изменить данные в документах':'Исправить данные'})[s]||s;if(first)b.prepend(element('i',['−','✎','↺','?','≡'][i]||'·'));if(crm){b.classList.add('crm');b.append(element('em','из CRM'));if(long)box.prepend(b);else box.append(b)}else box.append(b);if(anim&&ready){b.classList.add('in');b.style.animationDelay=Math.min(i*32,320)+'ms'}});if(!box.children.length)box.append(element('p','Совпадений нет.'))};fill('',true);
 if(long){const d=element('details','','picker');d.append(element('summary',v.help==='stage'?(pick?'Выбрать другой экран':'Выбрать экран вручную'):'Все варианты · '+v.options.length));const filter=element('input');filter.placeholder=v.help==='stage'?'Поиск по названию экрана':'Поиск по вариантам';filter.oninput=()=>fill(filter.value);d.append(filter,box);host.append(d)}else host.append(box);
 if(!first&&!v.unknown)host.append(button('Не знаю — подскажи, где посмотреть',()=>submit('Не знаю','?'),'alt'));
 }
 const BOT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4z"/></svg>';
+const TICK='<svg class="tick" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 5"/></svg>';
 function feedbackBar(bar){
- const lbl=element('span','Ответ помог?','lbl'),up=button('👍',async()=>{if(!CFG.key||up.disabled)return;up.disabled=down.disabled=true;try{await api({action:'feedback',turn:chat.turn,stars:5,comment:''});up.classList.add('on');lbl.textContent='Спасибо!'}catch(e){up.disabled=down.disabled=false;el('status').textContent=e.message}},'btn ln fb'),down=button('👎',()=>{stars=2;rating();el('dialog').showModal();el('comment').focus()},'btn ln fb');
- up.setAttribute('aria-label','Ответ помог');down.setAttribute('aria-label','Ответ не помог');bar.append(element('span','','sp'),lbl,up,down);
+ const lbl=element('span','Ответ помог?','lbl fbx'),up=button('👍',async()=>{if(!CFG.key||up.disabled)return;up.disabled=down.disabled=true;try{await api({action:'feedback',turn:chat.turn,stars:5,comment:''});up.classList.add('on');lbl.textContent='Спасибо, записал'}catch(e){up.disabled=down.disabled=false;el('status').textContent=e.message}},'btn ln fb fbx'),down=button('👎',()=>{stars=2;rating();el('dialog').showModal();el('comment').focus()},'btn ln fb fbx');
+ up.setAttribute('aria-label','Ответ помог');down.setAttribute('aria-label','Ответ не помог');bar.append(element('span','','sp fbx'),lbl,up,down);
 }
 function message(m){
- if(m.crm)return element('div',m.text,'crmrow');
+ if(m.crm){const box=element('div','','crmrow'),lines=m.text.split('\n'),g=element('div','','crmgrid');box.append(element('b',lines[0]),g);for(const l of lines.slice(1)){const i=l.indexOf(' · ');if(i<0){box.append(element('p',l));continue}const d=element('div');d.append(element('small',l.slice(0,i)),element('span',l.slice(i+3)));g.append(d)}if(!g.children.length)g.remove();return box}
  const row=element('div','',m.me?'msg me':'msg');
  if(m.me){const b=element('div',m.text,'bubble');if(crmUrl(m.text)){b.textContent=m.text.replace(/https?:\/\/\S+/gi,'').trim();if(b.textContent)b.append(element('br'));b.append(element('span',crmUrl(m.text).entity==='mcdsoft_contract'?'↗  Сделка CRM':'↗  Объект CRM','linkchip'))}row.append(b);return row}
  const av=element('div','','bot');av.innerHTML=BOT;row.append(av);
  const route=m.text.startsWith('Передай обращение.\n');
  if(!route&&!m.end&&!m.script){row.append(element('div',m.text,'bubble'));return row}
- const card=element('div','','ans'),head=element('div','','ans-h'),body=element('div','','ans-b');
+ const card=element('div','',m.end&&!route?'ans done':'ans'),head=element('div','','ans-h'),body=element('div','','ans-b');
  let lead=m.text,fields=[];if(route){[lead,...fields]=m.text.split('\n')}
  head.append(element('span',route?'Обращение в SD':m.end?'Готовый ответ':'Подсказка','badge'+(route?'':' g')),element('small',route?'Маршрут по ОЗ · проверь поля перед созданием':m.end?'Конец алгоритма':'Можно отправить клиенту'));
+ if(m.end&&!route)head.firstChild.insertAdjacentHTML('afterbegin',TICK);
  body.append(element('p',lead,'lead'));
  if(fields.length){const dl=element('div','','route');for(const r of fields){const [name,...value]=r.split(' — ');const d=element('div');d.append(element('small',name),element('b',value.join(' — ')));dl.append(d)}body.append(dl)}
  addClientScript(body,m.script);card.append(head,body);
  if(route||m.end){const actions=element('div','','sdactions');
   if(route){const open=element('a','Мои обращения в SD ↗','btn ln');
    open.href='https://sd.picompany.ru/#data/oa.1/lst.901/s%3Dds.9408%20Asc%20false&sk%3D0&t%3D50&g%3Dds.9346%20Asc%20false&a%3Dds.9346%20Count';open.target='_blank';open.rel='noopener noreferrer';
-   const copy=button('⧉ Скопировать маршрут',async()=>{try{await navigator.clipboard.writeText(fields.join('\n'));copy.textContent='✓ Скопировано'}catch{const area=element('textarea','','field');area.value=fields.join('\n');area.readOnly=true;area.setAttribute('aria-label','Маршрут для копирования');actions.after(area);area.focus();area.select();copy.textContent='Нажми Ctrl+C';copy.disabled=true}},'btn ln');
+   const copy=button('⧉ Скопировать маршрут',async()=>{try{await navigator.clipboard.writeText(fields.join('\n'));copied(copy,'⧉ Скопировать маршрут');toast('Маршрут скопирован')}catch{const area=element('textarea','','field');area.value=fields.join('\n');area.readOnly=true;area.setAttribute('aria-label','Маршрут для копирования');actions.after(area);area.focus();area.select();copy.textContent='Нажми Ctrl+C';copy.disabled=true}},'btn ln');
    actions.append(open,copy)}
   if(m===chat.messages[chat.messages.length-1])feedbackBar(actions);
   if(actions.children.length)card.append(actions)}
@@ -186,10 +197,22 @@ async function loadCatalog(){
  const current=chat.id;
  try{
   const {view}=await api({action:'catalog'});
-  if(chat.id===current&&!chat.turn&&!busy&&view?.options){chat.view=view;draw();}
+  if(chat.id===current&&!chat.turn&&!busy&&view?.options){const changed=JSON.stringify(view.options)!==JSON.stringify(chat.view.options);chat.view=view;if(changed)draw();}
  }catch{}
 }
-function draw(){el('intro').hidden=!!chat.turn;el('log').replaceChildren();for(const m of chat.messages){el('log').append(message(m))}showChoices(chat.view);factsCard(chat.view.facts);trailCard();el('sideAttach').textContent=chat.view.facts?.record?'Сменить сделку':'Прикрепить ссылку';el('sideAttach').className=chat.view.facts?.record?'btn ln':'btn acc';el('status').textContent=chat.view.notice||'';el('rate').disabled=!chat.turn;el('fresh2').hidden=!chat.turn;el('mode').textContent=CFG?'Помощник менеджера':'Локальный просмотр';el('scroll').scrollTop=el('scroll').scrollHeight}
+let shown=0,shownId='',ready=false;
+function fold(n){if(n.hidden||!n.offsetHeight)return;n.style.height=n.offsetHeight+'px';n.classList.add('fold');void n.offsetHeight;n.style.height='0px'}
+function unfold(n){n.classList.remove('fold');n.style.height=''}
+function toEnd(smooth){const s=el('scroll');s.scrollTo({top:s.scrollHeight,behavior:smooth?'smooth':'auto'})}
+function draw(){
+ const log=el('log'),ms=chat.messages;
+ if(shownId!==chat.id||shown>ms.length){log.replaceChildren();shown=0;shownId=chat.id}
+ el('intro').hidden=!!chat.turn;unfold(el('intro'));
+ if(shown<ms.length)log.querySelectorAll('.fbx').forEach(n=>{const a=n.parentNode;n.remove();if(!a.children.length)a.remove()});
+ for(let i=shown;i<ms.length;i++){const n=message(ms[i]);if(ready){n.classList.add('in');n.style.animationDelay=((i-shown)*110)+'ms'}log.append(n)}
+ shown=ms.length;
+ showChoices(chat.view);unfold(el('choices'));drawFacts();trailCard();
+ el('sideAttach').textContent=chat.view.facts?.record?'Сменить сделку':'Прикрепить ссылку';el('sideAttach').className=chat.view.facts?.record?'btn ln':'btn acc';el('status').textContent=chat.view.notice||'';el('rate').disabled=!chat.turn;el('fresh2').hidden=!chat.turn;el('mode').textContent=CFG?'Помощник менеджера':'Локальный просмотр';toEnd(ready);ready=true}
 async function api(p){const r=await fetch(CFG.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({...p,key:CFG.key,id:chat.id})});if(!r.ok)throw Error('Сервер вернул HTTP '+r.status);const obj=await r.json();if(obj.error){if(['KEY_FORMAT','NOT_INSTALLED','EXPIRED'].includes(obj.code)){el('passHint').textContent=obj.code==='EXPIRED'?'Пропуск истёк. Попроси организатора продлить доступ.':'Проверь код пилота.';el('passBox').showModal()}throw Error(obj.error)}return obj}
 async function submit(raw,choice,source){
  const v=chat.view,f=v.facts||{},known=v.help==='type'?f.type:v.help==='stage'&&v.step!=='signed'?f.stage:null;
@@ -206,20 +229,21 @@ async function submit(raw,choice,source){
 if(/https?:\/\//i.test(text)&&!record){el('status').textContent='Нужна ссылка CRM на сделку или объект недвижимости.';return}
 busy=true;const draft=el('question').value;el('question').value='';el('question').disabled=true;
 const controls=[...document.querySelectorAll('#send button,#fresh,#sideAttach,#rate')];const before=controls.map(b=>b.disabled);controls.forEach(b=>b.disabled=true);el('status').textContent='';
-el('intro').hidden=true;el('choices').hidden=true;const pending=message({me:true,text}), waiting=element('div','','waiting');waiting.setAttribute('role','status');waiting.append(element('i'),element('i'),element('i'),element('span',record?'Читаю карточку CRM…':'Готовлю ответ…'));el('log').append(pending,waiting);el('scroll').scrollTop=el('scroll').scrollHeight;
+fold(el('intro'));fold(el('choices'));const mine=choice&&v.help==='stage'&&v.step!=='signed'&&source!=='crm'&&choice!=='?'?'Выбранный экран · '+text:text,t0=performance.now();const pending=message({me:true,text:mine}), waiting=element('div','','waiting');pending.classList.add('in');if(record)factsWait();waiting.setAttribute('role','status');waiting.append(element('i'),element('i'),element('i'),element('span',record?'Читаю карточку CRM…':'Готовлю ответ…'));el('log').append(pending,waiting);toEnd(true);
 try{let v;if(CFG)v=await api({action:'turn',turn:chat.turn+1,text,choice,source});else{resetCase(chat.state,text,record);chat.state=await advance(KB,chat.state,{text:text.replace(/https?:\/\/\S+/gi,''),choice,source});if(record)chat.state.facts={record,note:'Локальный просмотр. Чтение карточки доступно в n8n.'};v=output(KB,chat.state)}
 if(!Array.isArray(v.options))throw Error('Не удалось прочитать ответ вебхука.');
-chat.turn++;chat.messages.push({me:true,text:choice&&chat.view.help==='stage'&&chat.view.step!=='signed'&&source!=='crm'&&choice!=='?'?'Выбранный экран · '+text:text});if(record)chat.messages.push({crm:true,text:details(v.facts)});
+const lag=450-(performance.now()-t0);if(lag>0)await new Promise(r=>setTimeout(r,lag));
+chat.turn++;chat.messages.push({me:true,text:mine});waiting.remove();if(shownId===chat.id)shown++;if(record)chat.messages.push({crm:true,text:details(v.facts)});
 const candidate=v.help==='type'?v.facts?.type:v.help==='stage'&&v.step!=='signed'?v.facts?.stage:null;
 const question=!v.unknown&&candidate&&v.options.some(o=>same(o,candidate))?'В CRM найдено значение «'+candidate+'». Подтвердить его для этого вопроса?':v.text;
 chat.messages.push({text:question,script:v.script||'',end:!!v.terminal});chat.view=v;el('question').value='';persist();draw()
-}catch(e){pending.remove();waiting.remove();el('question').value=draft||text;el('intro').hidden=!!chat.turn;el('status').textContent='Ответ не получен. '+e.message}finally{busy=false;el('choices').hidden=false;el('question').disabled=false;controls.forEach((b,i)=>b.disabled=before[i]);el('rate').disabled=!chat.turn;el('scroll').scrollTop=el('scroll').scrollHeight;el('question').focus()}}
-el('send').onsubmit=e=>{e.preventDefault();submit(el('question').value)};el('question').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();submit(el('question').value)}};
+}catch(e){pending.remove();waiting.remove();el('question').value=draft||text;el('intro').hidden=!!chat.turn;unfold(el('intro'));factsKey=null;drawFacts();el('status').textContent='Ответ не получен. '+e.message}finally{busy=false;unfold(el('choices'));el('question').disabled=false;controls.forEach((b,i)=>b.disabled=before[i]);el('rate').disabled=!chat.turn;toEnd(true);el('question').focus({preventScroll:true})}}
+el('send').onsubmit=e=>{e.preventDefault();submit(el('question').value)};el('question').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();const s=!el('question').value.trim()&&document.querySelector('#choices .suggest');if(s)s.click();else submit(el('question').value)}};
 el('attach').onclick=el('sideAttach').onclick=()=>{if(busy)return;el('urlError').textContent='';el('urlBox').value='';el('attachBox').showModal();el('urlBox').focus()};el('back').onclick=()=>el('attachBox').close();el('read').onclick=()=>{const rec=crmUrl(el('urlBox').value);if(!rec){el('urlError').textContent='Проверь адрес. Нужна ссылка на сделку или объект CRM.';return}el('attachBox').close();submit([el('question').value.trim(),rec.url].filter(Boolean).join(' '))};
 el('fresh2').onclick=()=>el('fresh').click();el('fresh').onclick=()=>{if(busy)return;chat=blank();el('question').value='';persist();draw();loadCatalog()};
 el('rate').onclick=()=>{stars=0;rating();el('dialog').showModal()};el('cancel').onclick=()=>el('dialog').close();
 function rating(){el('save').disabled=!stars;el('stars').replaceChildren(...[1,2,3,4,5].map(n=>{const b=button(n<=stars?'★':'☆',()=>{stars=n;rating()});b.setAttribute('aria-label',String(n)+' из 5');return b}))}rating();
-el('save').onclick=async()=>{el('save').disabled=true;try{if(CFG)await api({action:'feedback',turn:chat.turn,stars,comment:el('comment').value});else{chat.feedback={stars,comment:el('comment').value};persist()}el('dialog').close();el('status').textContent='Оценка сохранена.';stars=0;el('comment').value=''}catch(e){el('dialog').close();el('status').textContent=e.message}finally{rating()}};draw();
+el('save').onclick=async()=>{el('save').disabled=true;try{if(CFG)await api({action:'feedback',turn:chat.turn,stars,comment:el('comment').value});else{chat.feedback={stars,comment:el('comment').value};persist()}el('dialog').close();toast('Оценка сохранена');stars=0;el('comment').value=''}catch(e){el('dialog').close();el('status').textContent=e.message}finally{rating()}};draw();
 
 
 const passBox=el('passBox');

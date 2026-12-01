@@ -50,21 +50,29 @@ header .sp{flex:1}
 .intro p{color:var(--mut);margin:0 0 22px;max-width:560px}
 
 /* messages */
-.msg{display:flex;gap:12px;margin:16px 0;animation:arrive .26s ease-out both}
+.msg{display:flex;gap:12px;margin:16px 0}
+.msg.in,.crmrow.in,.trail .st.in{animation:rise .42s cubic-bezier(.2,.8,.2,1) both}
+.msg.me.in{animation:send .32s cubic-bezier(.2,.8,.2,1) both}
 .msg.me{justify-content:flex-end}
 .bot{width:34px;height:34px;border-radius:11px;background:var(--deep);display:grid;place-items:center;flex:none;color:var(--acc)}
 .bot svg{width:18px;height:18px}
 .bubble{white-space:pre-line;overflow-wrap:anywhere;max-width:640px;background:var(--card);border:1px solid var(--line);border-radius:4px 18px 18px 18px;padding:13px 17px}
 .msg.me .bubble{background:var(--deep);color:#fff;border-color:var(--deep);border-radius:18px 18px 4px 18px;font-weight:500;padding:10px 15px}
 .linkchip{display:inline-flex;margin-top:6px;background:#352D27;color:#FFB08C;border-radius:8px;padding:2px 9px;font-size:12.5px;font-weight:700}
-.crmrow{margin:14px 0 14px 46px;max-width:600px;background:var(--card);border:1px dashed #FFC3AE;border-radius:14px;padding:11px 14px;font-size:13px;color:#5A524A;white-space:pre-line;animation:arrive .26s ease-out both}
+.crmrow{margin:14px 0 14px 46px;max-width:600px;background:var(--card);border:1px solid #FFD9CB;border-radius:16px;padding:12px 14px;font-size:13px;color:#5A524A}
+.crmrow>b{display:block;font-size:15px;font-weight:800;color:var(--ink)}
+.crmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 16px;margin-top:8px}
+.crmgrid small{display:block;color:var(--mut);font-size:11.5px;line-height:1.3}.crmgrid span{font-weight:700;color:var(--ink)}
+.crmrow p{margin:9px 0 0;font-size:12.5px;color:var(--amb);background:var(--ambs);border-radius:10px;padding:7px 10px}
 .crmrow:before{content:"Прочитано из CRM";display:block;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--acc);font-weight:800;margin-bottom:4px}
 
 /* answer card */
 .ans{max-width:660px;width:100%;border-radius:4px 20px 20px 20px;overflow:hidden;background:var(--card);border:1px solid var(--line);box-shadow:0 18px 40px -28px #5a2a1066}
 .ans-h{display:flex;align-items:center;gap:10px;padding:12px 17px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#FFF4EF,#fff)}
-.badge{flex:none;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--acc);border-radius:8px;padding:3px 8px}
+.badge{display:inline-flex;align-items:center;gap:5px;flex:none;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--acc);border-radius:8px;padding:3px 8px}
 .badge.g{background:var(--grn)}
+.tick{width:12px;height:12px}
+.msg.in .ans.done{animation:okglow 1.5s .25s ease-out}
 .ans-h small{color:var(--mut);font-size:12px;font-weight:600;line-height:1.35}
 .ans-b{padding:15px 17px}
 .lead{font-size:17px;font-weight:800;letter-spacing:-.02em;line-height:1.35;margin:0;white-space:pre-line;overflow-wrap:anywhere}
@@ -83,7 +91,8 @@ header .sp{flex:1}
 .sdactions{display:flex;flex-wrap:wrap;gap:8px;padding:11px 17px;border-top:1px solid var(--line);background:var(--soft);align-items:center}
 .sdactions .sp{flex:1}
 .sdactions .lbl{font-size:13px;color:var(--mut);font-weight:600}
-.fb.on{background:var(--grns);border-color:var(--grn);color:var(--grn)}
+.fb.on{background:var(--grns);border-color:var(--grn);color:var(--grn);animation:pop .4s ease-out}
+.btn.ok{background:var(--grn);border-color:var(--grn);color:#fff}
 .ans>textarea{display:block;width:calc(100% - 34px);margin:0 17px 12px}
 
 /* choices */
@@ -94,7 +103,12 @@ header .sp{flex:1}
 .cards button:hover:not(:disabled){border-color:#FFC3AE;transform:translateY(-2px);box-shadow:0 14px 30px -18px #8a3a1a55}
 .cards i{width:36px;height:36px;border-radius:11px;background:var(--accs);color:var(--acc);display:grid;place-items:center;flex:none;font-style:normal;font-size:16px;font-weight:800}
 .pills{display:flex;flex-wrap:wrap;gap:8px}
-.pills button,.list button{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:9px 14px;font-weight:600;font-size:14px;text-align:left;animation:arrive .21s ease-out both}
+.pills button,.list button{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:9px 14px;font-weight:600;font-size:14px;text-align:left}
+.pills button.in,.list button.in,.cards button.in{animation:rise .36s cubic-bezier(.2,.8,.2,1) both}
+.cards button:active:not(:disabled),.pills button:active:not(:disabled),.list button:active:not(:disabled),.btn:active:not(:disabled),.submit:active:not(:disabled),.suggest:active:not(:disabled){transform:scale(.97)}
+.pills button.crm,.list button.crm{border-color:var(--acc);background:var(--accs);color:var(--acch)}
+button.crm em{font-style:normal;margin-left:8px;background:var(--acc);color:#fff;font-size:10px;font-weight:800;letter-spacing:.03em;padding:2px 7px;border-radius:9px;vertical-align:1px}
+#choices.fold,.intro.fold{overflow:hidden;opacity:0;margin-top:0;margin-bottom:0;padding-top:0;padding-bottom:0;pointer-events:none;transition:height .32s cubic-bezier(.2,.8,.2,1),opacity .16s,margin .32s,padding .32s}
 .pills button:hover:not(:disabled),.list button:hover:not(:disabled){border-color:var(--acc);color:var(--acch);background:#FFF8F5}
 .list{display:grid;gap:4px;max-height:260px;overflow:auto;margin-top:8px;scrollbar-width:thin}
 .list button{border-width:1px;border-radius:11px;padding:8px 12px}
@@ -102,14 +116,19 @@ header .sp{flex:1}
 .picker summary{font-weight:700;padding:9px 0;color:var(--ink)}
 .picker input,.field{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--soft);outline:0}
 .picker input:focus,.field:focus{border-color:#FFB08C;background:#fff;box-shadow:0 0 0 4px var(--accs)}
-.suggest{position:relative;display:flex;align-items:center;gap:10px;margin-bottom:10px;background:var(--accs);border:1.5px solid var(--acc);color:var(--acch);border-radius:14px;padding:11px 15px;font-weight:700;text-align:left;animation:arrive .21s ease-out both}
-.suggest:before{content:"из CRM";flex:none;background:var(--acc);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.03em;padding:2px 8px;border-radius:10px}
-.suggest:hover:not(:disabled){background:#FFDCCE}
+.suggest{position:relative;display:flex;align-items:center;gap:12px;width:100%;max-width:540px;margin-bottom:10px;background:linear-gradient(100deg,#FFEDE5,#fff 75%);border:1.5px solid var(--acc);border-radius:16px;padding:10px 12px 10px 15px;text-align:left;overflow:hidden;animation:rise .4s cubic-bezier(.2,.8,.2,1) both,glow 1.6s ease-out .35s 1}
+.suggest:after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,#ffffffcc 50%,transparent 60%);transform:translateX(-100%);animation:shine 1.1s ease-out .5s 1;pointer-events:none}
+.suggest .st{flex:1;min-width:0}
+.suggest small{display:block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);font-weight:800}
+.suggest b{display:block;font-size:15px;font-weight:800;color:var(--ink);line-height:1.3}
+.suggest .go{flex:none;background:var(--acc);color:#fff;font-weight:800;font-size:13px;border-radius:11px;padding:8px 13px;transition:background .15s}
+.suggest:hover:not(:disabled) .go{background:var(--acch)}
+.suggest kbd{flex:none;font:600 11px/1 inherit;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:4px 6px;background:#fff}
 .alt{color:var(--mut);font-weight:700;font-size:13px;padding:10px 4px 0}
 .alt:hover{color:var(--acc)}
 #choices p{color:var(--mut);margin:6px 2px}
 
-.waiting{display:flex;align-items:center;gap:5px;margin:16px 0 16px 46px;color:var(--mut);font-size:13px;font-weight:600}
+.waiting{animation:rise .3s ease-out both;display:flex;align-items:center;gap:5px;margin:16px 0 16px 46px;color:var(--mut);font-size:13px;font-weight:600}
 .waiting i{width:7px;height:7px;background:#CDBFB1;border-radius:50%;animation:dot 1s ease-in-out infinite}
 .waiting i:nth-child(2){animation-delay:.14s}.waiting i:nth-child(3){animation-delay:.28s}
 .waiting span{margin-left:6px}
@@ -151,6 +170,16 @@ header .sp{flex:1}
 .tag.o{background:var(--accs);color:var(--acch)}.tag.g{background:var(--grns);color:var(--grn)}.tag.a{background:var(--ambs);color:var(--amb)}
 .note{margin-top:10px;font-size:12.5px;color:var(--amb);background:var(--ambs);border-radius:10px;padding:8px 10px}
 .card .btn{margin-top:12px}
+.screen.hot{box-shadow:0 0 0 2px var(--acc),0 0 0 6px var(--accs)}
+.kv div.hot{background:var(--accs);margin:2px -8px;padding:7px 8px;border-radius:10px;border-top-color:transparent}
+.kv div.hot+div{border-top-color:transparent}
+.screen,.kv div{transition:box-shadow .3s,background .3s}
+#facts.in .deal>*,#facts.in .kv div{animation:rise .4s cubic-bezier(.2,.8,.2,1) both}
+#facts.in .deal>:nth-child(2){animation-delay:60ms}#facts.in .deal>:nth-child(3){animation-delay:120ms}
+#facts.in .kv div:nth-child(1){animation-delay:160ms}#facts.in .kv div:nth-child(2){animation-delay:200ms}#facts.in .kv div:nth-child(3){animation-delay:240ms}#facts.in .kv div:nth-child(4){animation-delay:280ms}#facts.in .kv div:nth-child(n+5){animation-delay:320ms}
+.skel{margin:12px 0;display:grid;gap:9px}
+.skel i{height:13px;border-radius:7px;background:linear-gradient(90deg,var(--track) 25%,#FBF8F3 45%,var(--track) 65%);background-size:300% 100%;animation:shim 1.2s linear infinite}
+.skel i:first-child{height:22px;width:62%}.skel i:nth-child(2){height:54px;border-radius:14px}.skel i:last-child{width:78%}
 .trail{margin-top:12px;position:relative;padding-left:18px}
 .trail:before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:var(--track)}
 .trail .st{position:relative;padding:3px 0 10px}
@@ -164,6 +193,7 @@ header .sp{flex:1}
 /* dialogs */
 dialog{width:min(460px,94vw);border:0;border-radius:22px;padding:24px;color:var(--ink);box-shadow:0 30px 80px -20px #000a}
 dialog::backdrop{background:#1B171488;backdrop-filter:blur(3px)}
+dialog[open]{animation:dlg .28s cubic-bezier(.2,.8,.2,1)}dialog[open]::backdrop{animation:fade .2s ease-out}
 dialog h2{margin:0 0 6px;font-size:22px;font-weight:900;letter-spacing:-.03em}
 dialog p{color:var(--mut);margin:0 0 12px;font-size:14px}
 dialog label{display:block;color:var(--mut);font-size:14px;margin-bottom:10px}
@@ -179,13 +209,27 @@ dialog .submit{margin-left:0}
 #passHint:empty,#urlError:empty{display:none}
 #stars{display:flex;gap:4px;margin:4px 0 12px}
 #stars button{color:var(--acc);font-size:30px;line-height:1;padding:2px}
+#stars button:hover{transform:scale(1.2)}
+#toast{position:fixed;left:50%;top:76px;z-index:9;transform:translate(-50%,-24px);opacity:0;pointer-events:none;background:var(--deep);color:#fff;font-weight:700;font-size:13.5px;border-radius:14px;padding:10px 16px;box-shadow:0 18px 40px -16px #000a;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .2s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast:before{content:"✓";color:#5FE09A;margin-right:8px}
 #comment{min-height:90px;resize:vertical}
 
-@keyframes arrive{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes send{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes glow{from{box-shadow:0 0 0 0 #FF4D1755}to{box-shadow:0 0 0 14px #FF4D1700}}
+@keyframes okglow{from{box-shadow:0 0 0 0 #189A5666}to{box-shadow:0 0 0 18px #189A5600}}
+@keyframes shine{to{transform:translateX(100%)}}
+@keyframes shim{from{background-position:100% 0}to{background-position:0 0}}
+@keyframes pop{40%{transform:scale(1.3) rotate(-10deg)}}
+@keyframes dlg{from{opacity:0;transform:translateY(14px) scale(.96)}}
+@keyframes fade{from{opacity:0}}
+@keyframes drawtick{to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:no-preference){.msg.in .tick path{stroke-dasharray:16;stroke-dashoffset:16;animation:drawtick .45s .45s ease-out forwards}}
 @keyframes dot{50%{background:var(--acc);transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
 @media(max-width:1240px){.shell{grid-template-columns:76px minmax(0,1fr) 320px}.logo div,.new span,.rail h6,.help,.railbtn span{display:none}.logo{justify-content:center;padding:0}.new{padding:12px 0}.railfoot{margin-top:auto}}
-@media(max-width:900px){.shell{display:flex;flex-direction:column;height:auto;min-height:100dvh}.rail{flex-direction:row;align-items:center;padding:12px 16px;gap:10px}.rail:before,.rail:after{display:none}.logo div{display:block}.new{margin:0 0 0 auto;padding:10px 14px}.railfoot{border:0;margin:0;padding:0}.side{order:3;border:0;padding:12px 16px}.workspace{order:2;height:auto;min-height:70dvh}header{display:none}.inner,.composer{padding-left:16px;padding-right:16px}#choices,.crmrow,.waiting{margin-left:0}.tools small{display:none}.route div{grid-template-columns:1fr;gap:0}}
+@media(max-width:900px){.shell{display:flex;flex-direction:column;height:auto;min-height:100dvh}.rail{flex-direction:row;align-items:center;padding:12px 16px;gap:10px}.rail:before,.rail:after{display:none}.logo div{display:block}.new{margin:0 0 0 auto;padding:10px 14px}.railfoot{border:0;margin:0;padding:0}.side{order:3;border:0;padding:12px 16px}.workspace{order:2;height:auto;min-height:70dvh}header{display:none}.inner,.composer{padding-left:16px;padding-right:16px}#choices,.crmrow,.waiting{margin-left:0}.suggest kbd{display:none}.tools small{display:none}.route div{grid-template-columns:1fr;gap:0}}
 </style>
 <main class="shell">
 <aside class="rail">
@@ -212,6 +256,7 @@ dialog .submit{margin-left:0}
  <section class="card" id="trailCard" hidden><h4>Алгоритм диалога</h4><div class="trail" id="trail"></div></section>
 </aside>
 </main>
+<div id="toast" role="status"></div>
 <dialog id="sameDeal"><h2>Вопрос по той же сделке?</h2><p>Если клиент другой, начнём новый диалог.</p><div class="row"><button id="sameNo" class="quiet">По другой сделке</button><button id="sameYes" class="submit">По той же</button></div></dialog>
 <dialog id="passBox"><form id="passForm"><div class="logo"><i>ПИК</i><div><b>Сервис-чаты</b><small>Помощник менеджера</small></div></div><h2>Доступ к пилоту</h2><label for="passCode">Вставь код от организатора теста</label><input class="field" type="password" required id="passCode" autocomplete="off"><p id="passHint" role="status"></p><div class="row"><button class="submit">Продолжить</button></div></form></dialog>
 <dialog id="override"><h2>Значение отличается от CRM</h2><p id="diffText"></p><div class="row"><button class="quiet" id="diffCancel">Вернуться</button><button class="submit" id="diffUse">Использовать мой выбор</button></div></dialog>
