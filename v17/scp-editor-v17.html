@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Справочник сервис-чатов · ПИК</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F4F2EE;--card:#fff;--ink:#1B1714;--mut:#857D72;--line:#ECE7DF;--soft:#FAF7F2;--track:#F1ECE4;--acc:#FF4D17;--accs:#FFEBE3;--acch:#E8400E;--grn:#189A56;--grns:#E7F4EC;--red:#E02D3C;--amb:#B7791F;--ambs:#FDF3E1;--deep:#1B1714}
+*{box-sizing:border-box}html{color-scheme:light}
+body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.5 'Golos Text',system-ui,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;transition:background .15s,border-color .15s,color .15s}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #FFB08C;outline-offset:2px;border-radius:10px}
+[hidden]{display:none!important}
+.top{height:64px;background:var(--deep);color:#F4EFE9;position:sticky;top:0;z-index:5}
+.bar{height:100%;display:flex;align-items:center;gap:14px;padding:0 24px}
+.logo{display:flex;align-items:center;gap:11px}
+.sq{width:40px;height:40px;border-radius:12px;background:var(--acc);display:grid;place-items:center;font-weight:900;font-size:14px;letter-spacing:-.5px;color:#fff;box-shadow:0 8px 26px -6px #FF4D17aa}
+.logo>span:last-child{font-weight:800;font-size:15px;line-height:1.15}.logo small{display:block;font-size:11.5px;color:#A79D92;font-weight:600}
+.grow{flex:1}
+#version{font-size:12px;font-weight:700;color:#E9E1D8;background:#2A2420;border:1px solid #3A322C;border-radius:20px;padding:5px 11px}
+#version:empty{display:none}
+.dirty{font-size:12px;font-weight:700;color:#FFB08C;display:flex;align-items:center;gap:6px}
+.dirty:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px #FF4D1744}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px 14px;font-weight:700;font-size:13.5px;text-decoration:none;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--acc);color:var(--acch)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:0 8px 20px -10px #FF4D17}
+.btn.pri:hover:not(:disabled){background:var(--acch);color:#fff}
+.btn.sm{padding:5px 10px;font-size:12px;border-radius:9px}
+.top .btn{background:#2A2420;border-color:#3A322C;color:#EDE5DC}.top .btn:hover:not(:disabled){background:#352D27;color:#fff}
+.top .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+
+/* login */
+.gate{min-height:calc(100dvh - 64px);display:grid;place-items:center;background:var(--deep);position:relative;overflow:hidden;padding:24px}
+.gate:before{content:"";position:absolute;width:640px;height:640px;border-radius:50%;border:90px solid #2A1610;right:-280px;top:-300px}
+.gate:after{content:"";position:absolute;width:700px;height:700px;left:-260px;bottom:-420px;background:radial-gradient(circle,#8a2f10 0,transparent 62%);opacity:.7}
+.editor-login{position:relative;z-index:1;width:min(420px,100%);background:#fff;border-radius:24px;padding:28px;box-shadow:0 40px 100px -30px #000}
+.kicker{font-size:11.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--acc);font-weight:800}
+.editor-login h1{font-size:34px;line-height:1.02;letter-spacing:-.045em;font-weight:900;margin:10px 0 18px}
+.editor-login .btn{width:100%;padding:12px;margin-top:4px}
+.editor-field{display:block;font-size:12.5px;font-weight:700;color:var(--mut);margin-bottom:12px}
+.editor-field input,.editor-field textarea,.editor-field select,.editor-opt input,.editor-opt select{display:block;width:100%;margin-top:5px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--soft);font-weight:500;font-size:14.5px;color:var(--ink);outline:0;transition:border-color .15s,box-shadow .15s,background .15s}
+.editor-field input:focus,.editor-field textarea:focus,.editor-field select:focus,.editor-opt input:focus,.editor-opt select:focus{border-color:#FFB08C;background:#fff;box-shadow:0 0 0 4px var(--accs)}
+.editor-field textarea{min-height:92px;resize:vertical}
+#text{min-height:110px;font-weight:600}
+#script{background:#FFF8F5}
+.editor-status{margin:10px 0 0;font-size:13px;font-weight:600;color:var(--amb)}
+.editor-status:empty{display:none}
+
+/* layout */
+.editor-layout{display:grid;grid-template-columns:330px minmax(0,1fr) 360px;gap:18px;padding:18px 24px;align-items:start;max-width:1720px;margin:0 auto}
+.editor-side{position:sticky;top:82px;background:#fff;border:1px solid var(--line);border-radius:20px;display:flex;flex-direction:column;max-height:calc(100dvh - 100px);overflow:hidden}
+.editor-side .head{padding:14px 14px 10px;border-bottom:1px solid var(--line)}
+.editor-side .head .btn{width:100%}
+.editor-step-list{overflow:auto;padding:8px;scrollbar-width:thin;scrollbar-color:#D9D1C6 transparent}
+.editor-step-list button{display:block;width:100%;text-align:left;border-radius:12px;padding:9px 11px;border:1px solid transparent;margin-bottom:2px}
+.editor-step-list button:hover{background:var(--soft)}
+.editor-step-list button[aria-current=true]{background:var(--accs);border-color:#FFC3AE}
+.editor-step-list span{display:block;font-weight:700;font-size:13.5px;line-height:1.3}
+.editor-step-list span:before{content:attr(data-kind);display:inline-block;font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;border-radius:6px;padding:1px 6px;margin-right:6px;vertical-align:1px;background:var(--track);color:var(--mut)}
+.editor-step-list span[data-kind="Ответ"]:before{background:var(--grns);color:var(--grn)}
+.editor-step-list span[data-kind="SD"]:before{background:var(--acc);color:#fff}
+.editor-step-list small{display:block;font-size:11.5px;color:var(--mut);margin-top:3px;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px;margin-bottom:18px}
+.editor-content>.card:first-child{padding:22px 24px}
+.editor-commands{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.editor-title{margin:0;font-size:22px;font-weight:900;letter-spacing:-.035em}
+#stepId{font:600 12px ui-monospace,Menlo,monospace;color:var(--mut);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:3px 8px}
+h3{font-size:15px;font-weight:800;margin:22px 0 10px;display:flex;align-items:center;gap:8px}
+.sec{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--acc);font-weight:800;margin:22px 0 10px}
+.editor-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:14px 14px 2px;margin-bottom:12px}
+.editor-fields input{background:#fff}
+.editor-paths{margin:16px 0 18px;background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.editor-paths>strong{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--acc);font-weight:800;margin-bottom:6px}
+.editor-paths>div>p,.editor-paths>div{font-size:13px;color:var(--mut)}
+.editor-paths p{margin:0 0 8px}
+.editor-timeline{list-style:none;margin:8px 0 0;padding:0 0 0 20px;position:relative}
+.editor-timeline:before{content:"";position:absolute;left:6px;top:8px;bottom:8px;width:2px;background:var(--track)}
+.editor-timeline li{position:relative;padding:0 0 12px;color:var(--ink)}
+.editor-timeline li:before{content:"";position:absolute;left:-19px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--acc);border:2px solid var(--acc)}
+.editor-timeline li:last-child:before{background:#fff;border-color:var(--grn);box-shadow:0 0 0 3px var(--grns)}
+.editor-timeline strong{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);font-weight:800}
+.editor-timeline p{margin:2px 0 4px;font-size:13.5px;color:var(--ink);white-space:pre-line}
+.editor-timeline .timeline-answer{display:inline-block;background:var(--deep);color:#fff;border-radius:10px;padding:3px 10px;font-weight:600;font-size:12.5px;margin-right:6px}
+.editor-opt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) auto;gap:8px;align-items:center;margin-bottom:8px;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:8px}
+.editor-opt input,.editor-opt select{margin:0;background:#fff}
+.editor-opt input{font-weight:700}
+.editor-opt .btn{color:var(--red)}
+.editor-opt .btn:hover{border-color:var(--red);color:var(--red)}
+#add{border-style:dashed;color:var(--acch);border-color:#FFC3AE;background:#FFF8F5}
+.editor-aside{position:sticky;top:82px}
+.publish{background:var(--deep);color:#F1EAE2;border-color:var(--deep);position:relative;overflow:hidden}
+.publish:after{content:"";position:absolute;width:260px;height:260px;right:-120px;top:-150px;border-radius:50%;border:44px solid #2A1610}
+.publish>*{position:relative;z-index:1}
+.publish h2{margin:0 0 4px;font-size:18px;font-weight:900;letter-spacing:-.02em}
+.publish p.lead{margin:0 0 14px;font-size:13px;color:#A79D92}
+.publish .editor-commands{flex-direction:column;align-items:stretch}
+.publish .btn{background:#2A2420;border-color:#3A322C;color:#EDE5DC}.publish .btn:hover:not(:disabled){background:#352D27;color:#fff}
+.publish .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;padding:12px}
+.publish .editor-status{color:#FFB08C}
+.pv{background:var(--bg);border-radius:16px;padding:14px;margin-top:10px}
+.pv .q{background:#fff;border:1px solid var(--line);border-radius:4px 16px 16px 16px;padding:10px 13px;font-size:13.5px;white-space:pre-line;overflow-wrap:anywhere}
+.pv .pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pv .pills span{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:5px 10px;font-weight:600;font-size:12.5px}
+.pv .ans{background:#fff;border:1px solid var(--line);border-radius:4px 16px 16px 16px;overflow:hidden}
+.pv .ans-h{padding:8px 12px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#FFF4EF,#fff)}
+.pv .badge{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--grn);border-radius:6px;padding:2px 7px}
+.pv .badge.o{background:var(--acc)}
+.pv .ans-b{padding:10px 12px}
+.pv .ans-b b{display:block;font-size:14px;font-weight:800;white-space:pre-line}
+.pv dl{margin:8px 0 0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.pv dl div{display:grid;grid-template-columns:96px 1fr;gap:8px;padding:5px 9px;border-top:1px solid var(--line);font-size:12px}
+.pv dl div:first-child{border-top:0}
+.pv dt{color:var(--mut)}.pv dd{margin:0;font-weight:700}
+.pv .cs{margin-top:8px;background:var(--deep);color:#F1EAE2;border-radius:10px;padding:8px 10px;font-size:12.5px;white-space:pre-wrap}
+.pv .cs:before{content:"Скрипт для клиента";display:block;font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:#FF9D7A;font-weight:800;margin-bottom:3px}
+.pv .warn{margin-top:8px;font-size:12px;color:var(--amb);background:var(--ambs);border-radius:8px;padding:6px 9px}
+.editor-history{list-style:none;margin:10px 0 0;padding:0;max-height:300px;overflow:auto;scrollbar-width:thin}
+.editor-history li{font-size:12.5px;padding:8px 0 8px 18px;border-top:1px dashed var(--line);position:relative;color:var(--ink)}
+.editor-history li:first-child{border-top:0;font-weight:700}
+.editor-history li:before{content:"";position:absolute;left:2px;top:14px;width:7px;height:7px;border-radius:50%;background:#CDBFB1}
+.editor-history li:first-child:before{background:var(--grn);box-shadow:0 0 0 3px var(--grns)}
+.card h2.editor-title{font-size:16px}
+@media(max-width:1360px){.editor-layout{grid-template-columns:300px minmax(0,1fr)}.editor-aside{position:static;grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}.editor-aside .card{margin:0}}
+@media(max-width:820px){.editor-layout{grid-template-columns:1fr;padding:12px}.editor-side{position:static;max-height:360px}.editor-fields{grid-template-columns:1fr}.editor-opt{grid-template-columns:1fr}.bar{padding:0 14px}.logo>span:last-child small{display:none}}
+</style></head><body>
+<header class="top"><div class="bar"><div class="logo"><span class="sq">ПИК</span><span>Справочник сервис-чатов<small>Редактор процессов</small></span></div><div class="grow"></div><span class="dirty" id="dirty" hidden>Есть неопубликованные правки</span><span id="version"></span></div></header>
+<div class="gate" id="gate"><form id="login" class="card editor-login">
+<div class="kicker">Для лидеров · пилот</div>
+<h1 class="editor-title">Вход<br>в редактор</h1>
+<label class="editor-field">Твой логин Genesys<input id="author" autocomplete="username" required maxlength="80"></label>
+<label class="editor-field">Ключ доступа<input id="secret" type="password" autocomplete="off" required></label>
+<button class="btn pri">Открыть справочник</button>
+<p class="editor-status" id="loginStatus" role="status"></p>
+</form></div>
+<main class="shell editor-layout" id="main" hidden>
+<aside class="side editor-side"><div class="head"><label class="editor-field">Найти шаг<input id="search" type="search" placeholder="Например, ПИК-Обмеры благодарность"></label><button class="btn" id="new">＋ Добавить шаг</button></div><div class="editor-step-list" id="items" aria-label="Шаги справочника"></div></aside>
+<div class="editor-content">
+<section class="card">
+<div class="editor-commands"><h2 class="editor-title" id="kind">Вопрос или ответ</h2><small id="stepId"></small></div>
+<div class="editor-paths"><strong>Алгоритм от начала диалога</strong><div id="paths"></div></div>
+<label class="editor-field">Текст, который видит менеджер<textarea id="text" maxlength="8000"></textarea></label>
+<label class="editor-field">Скрипт для клиента (необязательно)<textarea id="script" maxlength="8000" placeholder="Текст, который менеджер сможет скопировать и отправить клиенту"></textarea></label>
+<div class="sec">Маршрут в SD</div>
+<div class="editor-fields">
+<label class="editor-field">Категория SD<input id="category" maxlength="255"></label>
+<label class="editor-field">Подкатегория SD<input id="sub" maxlength="255"></label>
+<label class="editor-field">Тег SD<input id="tag" maxlength="255"></label>
+<label class="editor-field">Рабочая группа<input id="group" maxlength="255"></label>
+</div>
+<label class="editor-field">Что указать в описании<textarea id="note" maxlength="4000"></textarea></label>
+<h3>Плашки и переходы</h3><div id="choices"></div><button class="btn" id="add">＋ Добавить плашку</button>
+</section>
+</div>
+<div class="editor-aside">
+<section class="card publish"><h2>Публикация</h2><p class="lead">Помощник подхватит новую версию сразу после публикации.</p>
+<div class="editor-commands"><button class="btn pri" id="publish" disabled>Опубликовать</button><button class="btn" id="refresh">Загрузить актуальную версию</button><a class="btn" href="https://cc-tgbot.pik.ru/n8n/webhook/scp" target="_blank" rel="noopener">Открыть помощника ↗</a></div>
+<p class="editor-status" id="status" role="status"></p>
+</section>
+<section class="card"><h2 class="editor-title">Так увидит менеджер</h2><div class="pv" id="preview"></div></section>
+<section class="card"><h2 class="editor-title">История публикаций</h2><ol class="editor-history" id="history"></ol></section>
+</div>
+</main>
+<script>
+const EDITOR_API='https://cc-tgbot.pik.ru/n8n/webhook/scp-editor-api';
+const el=id=>document.getElementById(id);
+const fields=['text','script','category','sub','tag','group','note'];
+let key='',author='',documentData={},id='start',version=0,dirty=false,busy=false,pending=null;
+let paths=new Map();
+function branchIndex(kb){
+ const paths=new Map();
+ for(const first of kb.start?.choices||[]){
+  if(!Object.hasOwn(kb,first.next)||first.next==='start')continue;
+  const queue=[{id:first.next,path:[{from:'start',label:first.label,to:first.next}]}];
+  const seen=new Set([first.next]);
+  const add=(id,path)=>{
+   if(!paths.has(id))paths.set(id,new Map());
+   paths.get(id).set(JSON.stringify(path),path);
+  };
+  add(first.next,queue[0].path);
+  for(let i=0;i<queue.length;i++){
+   const {id,path}=queue[i];
+   const ancestors=new Set(['start',...path.map(edge=>edge.to)]);
+   for(const choice of kb[id].choices||[]){
+    if(!Object.hasOwn(kb,choice.next)||ancestors.has(choice.next))continue;
+    const next=[...path,{from:id,label:choice.label,to:choice.next}];
+    add(choice.next,next);
+    if(seen.has(choice.next))continue;
+    seen.add(choice.next);queue.push({id:choice.next,path:next});
+   }
+  }
+ }
+ return new Map([...paths].map(([id,paths])=>[id,[...paths.values()].sort((a,b)=>a.length-b.length)]));
+}
+function pathName(path){return path.map(edge=>edge.label||'Плашка без текста').join(' → ')}
+function flag(value){dirty=value;el('publish').disabled=busy||!dirty;el('dirty').hidden=!dirty}
+async function api(payload){
+ const result=await fetch(EDITOR_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({key,...payload})});
+ if(!result.ok)throw Error('Сервер редактора вернул '+result.status);
+ const data=await result.json();
+ if(!data.ok)throw Error(data.error||'Редактор не получил ответ.');
+ return data;
+}
+function label(step){return step.text.trim().slice(0,72)||'Новый шаг'}
+function drawList(){
+ const normalize=s=>s.toLowerCase().replace(/ё/g,'е');
+ const terms=normalize(el('search').value.trim()).split(/\s+/).filter(Boolean);
+ const entries=[];
+ for(const [k,s] of Object.entries(documentData)){
+  const common=[k,s.text,s.category,s.sub,s.tag,s.note,s.script].filter(Boolean).join(' ');
+  const routes=paths.get(k)||[];
+  const matching=routes.find(path=>terms.every(term=>normalize(common+' '+pathName(path)).includes(term)));
+  if(!matching&&!terms.every(term=>normalize(common).includes(term)))continue;
+  const path=matching||routes[0];
+  const button=document.createElement('button'), title=document.createElement('span'), detail=document.createElement('small');
+  const titleText=/^передай обращение[.!]?$/i.test(s.text.trim())&&path?s.sub||s.category||path.at(-1).label:label(s);
+  title.textContent=titleText;title.dataset.kind=s.choices?.length?'Вопрос':/^передай обращение/i.test(s.text.trim())?'SD':'Ответ';
+  detail.textContent=path?pathName(path):k==='start'?'Стартовый экран':'Нет перехода с начала диалога';
+  button.setAttribute('aria-current',String(k===id));
+  button.onclick=()=>{id=k;for(const item of el('items').children)item.setAttribute('aria-current',String(item===button));drawStep()};
+  button.append(title,detail);entries.push(button);
+ }
+ el('items').replaceChildren(...entries);
+}
+function openStep(step){
+ if(!Object.hasOwn(documentData,step))return;
+ id=step;drawList();drawStep();
+ el('text').focus();
+}
+function drawPaths(){
+ preview();
+ const host=el('paths');
+ const routes=paths.get(id)||[];
+ host.replaceChildren();
+ if(!routes.length){
+  host.textContent=id==='start'?'Стартовый экран. Ниже можно редактировать первый вопрос и его плашки.':'Чтобы увидеть алгоритм, добавь переход к этому шагу из существующей ветки.';
+  return;
+ }
+ const hint=document.createElement('p');
+ hint.textContent='Нажми «Открыть шаг», чтобы изменить вопрос или его плашки.';
+ host.append(hint);
+ const list=document.createElement('ol');
+ list.className='editor-timeline';
+ function drawRoute(route){
+  list.replaceChildren(...route.map((edge,i)=>{
+   const row=document.createElement('li');
+   const title=document.createElement('strong');
+   title.textContent=i===0?'Старт чата':'Вопрос помощника';
+   const question=document.createElement('p');
+   question.textContent=documentData[edge.from].text;
+   const answer=document.createElement('p');
+   answer.textContent='Выбор менеджера: '+(edge.label||'Плашка без текста');
+   answer.className='timeline-answer';
+   const edit=document.createElement('button');
+   edit.type='button';edit.className='btn sm';edit.textContent='Открыть шаг';
+   edit.onclick=()=>openStep(edge.from);
+   row.append(title,question,answer,edit);
+   return row;
+  }));
+  const last=document.createElement('li');
+  const title=document.createElement('strong');
+  title.textContent=documentData[id].choices?.length?'Следующий вопрос · открыт ниже':'Ответ помощника · открыт ниже';
+  const answer=document.createElement('p');
+  const step=documentData[id];
+  answer.textContent=[step.text,...[step.category,step.sub,step.tag].filter(Boolean)].join('\n');
+  last.append(title,answer);list.append(last);
+ }
+ if(routes.length>1){
+  const label=document.createElement('label');
+  label.className='editor-field';label.textContent='Ветка';
+  const select=document.createElement('select');
+  select.replaceChildren(...routes.map((route,i)=>new Option(pathName(route),String(i))));
+  select.onchange=()=>drawRoute(routes[Number(select.value)]);
+  label.append(select);host.append(label);
+ }
+ drawRoute(routes[0]);host.append(list);
+}
+function preview(){
+ const host=el('preview'),step=documentData[id];host.replaceChildren();if(!step)return;
+ const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+ const route=/^передай обращение/i.test(step.text.trim()),choices=step.choices||[];
+ el('kind').textContent=choices.length?'Вопрос помощника':route?'Обращение в SD':'Ответ помощника';
+ if(choices.length){host.append(make('div',step.text||'Текст вопроса пока пустой','q'));const p=make('div','','pills');for(const c of choices)p.append(make('span',c.label||'Плашка без текста'));host.append(p)}
+ else{const a=make('div','','ans'),h=make('div','','ans-h'),b=make('div','','ans-b');h.append(make('span',route?'Обращение в SD':'Готовый ответ','badge'+(route?' o':'')));b.append(make('b',step.text||'Текст ответа пока пустой'));
+  const rows=[['Рабочая группа',step.group],['Категория',step.category],['Подкатегория',step.sub],['Тег',step.tag],['В описании',step.note]].filter(r=>r[1]);
+  if(rows.length){const dl=make('dl');for(const [k,v] of rows){const d=make('div');d.append(make('dt',k),make('dd',v));dl.append(d)}b.append(dl)}
+  if(step.script)b.append(make('div',step.script,'cs'));a.append(h,b);host.append(a)}
+ const broken=choices.filter(c=>!c.label?.trim()||!Object.hasOwn(documentData,c.next));
+ if(broken.length)host.append(make('div','Проверь плашки: '+broken.length+' без текста или с несуществующим переходом.','warn'));
+ if(id!=='start'&&!(paths.get(id)||[]).length)host.append(make('div','До этого шага пока нельзя дойти из начала диалога.','warn'));
+}
+function updatePaths(){
+ paths=branchIndex(documentData);drawList();drawPaths();
+}
+function drawStep(){
+ const step=documentData[id];
+ if(!step)return;
+ el('stepId').textContent=id;
+ drawPaths();
+ for(const f of fields)el(f).value=step[f]||'';
+ el('choices').replaceChildren(...(step.choices||[]).map((c,i)=>{
+  const row=document.createElement('div');row.className='editor-opt';
+  const input=document.createElement('input');input.value=c.label;input.maxLength=255;input.placeholder='Текст плашки';input.setAttribute('aria-label','Текст плашки');
+  input.oninput=()=>{c.label=input.value;flag(true);updatePaths()};
+  const target=document.createElement('select');target.setAttribute('aria-label','Следующий шаг');
+  target.replaceChildren(...Object.entries(documentData).map(([k,v])=>new Option(label(v)+' · '+k,k)));
+  target.value=c.next;target.onchange=()=>{c.next=target.value;flag(true);updatePaths()};
+  const remove=document.createElement('button');remove.className='btn';remove.textContent='Убрать';remove.onclick=()=>{step.choices.splice(i,1);flag(true);updatePaths();drawStep()};
+  row.append(input,target,remove);return row;
+ }));
+}
+function apply(data){
+ documentData=data.document;version=Number(data.version);pending=null;
+ if(!Object.hasOwn(documentData,id))id='start';
+ el('version').textContent='Версия '+version;
+ el('history').replaceChildren(...data.history.map(r=>{
+  const li=document.createElement('li');
+  const t=new Date(r.created_at);
+  li.textContent='Версия '+r.id+' · '+r.author+' · '+(Number.isNaN(t.valueOf())?r.created_at:new Intl.DateTimeFormat('ru',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Moscow'}).format(t));
+  return li;
+ }));
+ flag(false);updatePaths();drawStep();
+}
+el('login').onsubmit=async e=>{
+ e.preventDefault();if(busy)return;busy=true;
+ key=el('secret').value.trim();author=el('author').value.trim();
+ el('loginStatus').textContent='Загружаю…';
+ try{
+  if(!/^[a-z0-9][a-z0-9_.@-]{0,79}$/i.test(author))throw Error('Проверь логин Genesys.');
+  apply(await api({action:'read'}));el('secret').value='';el('gate').hidden=true;el('main').hidden=false;
+ }catch(e){el('loginStatus').textContent=e.message;key=''}
+ finally{busy=false;flag(dirty)}
+};
+el('search').oninput=drawList;
+for(const f of fields)el(f).oninput=()=>{documentData[id][f]=el(f).value;flag(true);drawList();drawPaths()};
+el('new').onclick=()=>{id='step'+Date.now();documentData[id]={text:''};el('search').value='';flag(true);drawList();drawStep();el('text').focus();el('status').textContent='Чтобы новый шаг появился в помощнике, добавь плашку со ссылкой на него в нужной ветке.'};
+el('add').onclick=()=>{(documentData[id].choices||=[]).push({label:'',next:'close'});flag(true);updatePaths();drawStep()};
+el('refresh').onclick=async()=>{
+ if(busy||(dirty&&!confirm('Загрузить текущую версию из базы? Правки на этой странице будут потеряны.')))return;
+ busy=true;flag(dirty);
+ try{apply(await api({action:'read'}));el('status').textContent='Актуальная версия загружена.'}
+ catch(e){el('status').textContent=e.message}finally{busy=false;flag(dirty)}
+};
+el('publish').onclick=async()=>{
+ if(busy||!dirty)return;
+ const snapshot=JSON.stringify(documentData);
+ if(!pending||pending.snapshot!==snapshot)pending={snapshot,requestId:crypto.randomUUID()};
+ busy=true;flag(true);el('main').inert=true;el('status').textContent='Публикую…';
+ try{
+  apply(await api({action:'publish',author,parent:version,requestId:pending.requestId,document:JSON.parse(snapshot)}));
+  el('status').textContent='Версия '+version+' опубликована.';
+ }catch(e){el('status').textContent=e.message}
+ finally{el('main').inert=false;busy=false;flag(dirty)}
+};
+</script></body></html>

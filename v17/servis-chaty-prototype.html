@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ПИК · Сервис-чаты · Помощник</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F4F2EE;--card:#FFFFFF;--ink:#1B1714;--mut:#857D72;--line:#ECE7DF;--soft:#FAF7F2;--track:#F1ECE4;
+  --acc:#FF4D17;--accs:#FFEBE3;--acch:#E8400E;--grn:#189A56;--grns:#E7F4EC;--red:#E02D3C;--reds:#FCE8E8;
+  --amb:#B7791F;--ambs:#FDF3E1;--deep:#1B1714;--deep2:#241F1B;--deepl:#3A322C;
+  --r:18px;--rs:12px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Golos Text',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid #FFB08C;outline-offset:2px;border-radius:10px}
+::selection{background:#FFD6C7}
+.app{display:grid;grid-template-columns:264px minmax(0,1fr) 340px;height:100dvh}
+.app.wide{grid-template-columns:264px minmax(0,1fr)}
+
+/* ── rail ─────────────────────────────── */
+.rail{background:var(--deep);color:#F4EFE9;display:flex;flex-direction:column;padding:22px 16px 16px;position:relative;overflow:hidden}
+.rail:before{content:"";position:absolute;width:420px;height:420px;border-radius:50%;border:64px solid #2A1610;right:-250px;top:-210px;pointer-events:none}
+.rail:after{content:"";position:absolute;width:360px;height:360px;left:-180px;bottom:-200px;background:radial-gradient(circle,#7a2a10 0,transparent 65%);opacity:.55;pointer-events:none}
+.logo{display:flex;align-items:center;gap:11px;position:relative;z-index:1;padding:0 6px}
+.logo i{font-style:normal;width:44px;height:44px;border-radius:13px;background:var(--acc);display:grid;place-items:center;font-weight:900;font-size:15px;letter-spacing:-.5px;color:#fff;box-shadow:0 8px 28px -6px #FF4D17aa}
+.logo b{display:block;font-size:14px;font-weight:800;line-height:1.15}
+.logo small{display:block;font-size:11.5px;color:#A79D92;font-weight:600}
+.nav{margin:26px 0 18px;display:flex;flex-direction:column;gap:3px;position:relative;z-index:1}
+.nav button{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:12px;color:#CFC6BC;font-weight:600;font-size:14px;text-align:left}
+.nav button:hover{background:#2A2420;color:#fff}
+.nav button.on{background:#fff;color:var(--ink)}
+.nav button.on svg{color:var(--acc)}
+.nav svg{width:18px;height:18px;flex:none}
+.nav .cnt{margin-left:auto;font-size:11.5px;background:var(--acc);color:#fff;border-radius:20px;padding:1px 7px;font-weight:700}
+.newbtn{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--acc);color:#fff;font-weight:800;border-radius:14px;padding:12px;box-shadow:0 10px 30px -10px #FF4D17;transition:transform .15s,background .15s}
+.newbtn:hover{background:var(--acch);transform:translateY(-1px)}
+.rail h6{position:relative;z-index:1;margin:22px 6px 8px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:#7F756B;font-weight:800}
+.hist{position:relative;z-index:1;display:flex;flex-direction:column;gap:2px;overflow:auto;flex:1;min-height:0;scrollbar-width:none}
+.hist button{text-align:left;padding:9px 10px;border-radius:11px;color:#D8CFC5;font-size:13.5px}
+.hist button:hover{background:#2A2420}
+.hist button.on{background:#2E2722;color:#fff}
+.hist b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hist small{font-size:11.5px;color:#8C8278}
+.hist .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.prof{position:relative;z-index:1;display:flex;align-items:center;gap:10px;padding:12px 8px 0;border-top:1px solid #2E2722;margin-top:10px}
+.ava{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#FFB08C,#FF4D17);display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff;flex:none}
+.prof b{font-size:13.5px;display:block;line-height:1.2}.prof small{font-size:11.5px;color:#9A9086}
+
+/* ── main ─────────────────────────────── */
+.main{display:flex;flex-direction:column;min-width:0;height:100dvh}
+.top{height:66px;flex:none;display:flex;align-items:center;gap:14px;padding:0 32px;border-bottom:1px solid var(--line);background:rgba(244,242,238,.85);backdrop-filter:blur(10px)}
+.top h2{margin:0;font-size:16px;font-weight:800;letter-spacing:-.2px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;border-radius:20px;padding:4px 10px;background:var(--card);border:1px solid var(--line);color:var(--mut)}
+.pill.live:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--grn);box-shadow:0 0 0 3px var(--grns)}
+.top .sp{flex:1}
+.ghost{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 13px;font-weight:700;font-size:13px;display:inline-flex;gap:7px;align-items:center}
+.ghost:hover{border-color:var(--acc)}
+.ghost svg{width:15px;height:15px}
+.scroll{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#D9D1C6 transparent}
+.inner{max-width:820px;margin:0 auto;padding:28px 32px 24px}
+
+.hero{padding:22px 0 8px}
+.eyebrow{font-size:11.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--acc);font-weight:800}
+.hero h1{font-size:clamp(34px,3.6vw,52px);line-height:1.02;letter-spacing:-.045em;font-weight:900;margin:12px 0 12px}
+.hero h1 span{color:var(--acc)}
+.hero p{color:var(--mut);margin:0;max-width:540px}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:26px 0 8px}
+.topic{display:flex;gap:12px;align-items:flex-start;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;transition:border-color .15s,transform .15s,box-shadow .15s}
+.topic:hover{border-color:#FFC3AE;transform:translateY(-2px);box-shadow:0 14px 30px -18px #8a3a1a55}
+.topic .ic{width:36px;height:36px;border-radius:11px;background:var(--accs);color:var(--acc);display:grid;place-items:center;flex:none;font-size:17px}
+.topic b{display:block;font-weight:700;font-size:14px;line-height:1.3}
+.topic small{color:var(--mut);font-size:12px}
+.freq{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
+.freq span{font-size:12px;color:var(--mut);font-weight:600;margin-right:4px;align-self:center}
+.freq button{font-size:13px;padding:6px 12px;border-radius:20px;background:var(--track);font-weight:600;color:#5A524A}
+.freq button:hover{background:var(--accs);color:var(--acch)}
+
+/* chat */
+.msg{display:flex;gap:12px;margin:18px 0;animation:in .28s ease both}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.msg.me{justify-content:flex-end}
+.bot-ava{width:34px;height:34px;border-radius:11px;background:var(--deep);display:grid;place-items:center;flex:none;color:var(--acc)}
+.bot-ava svg{width:18px;height:18px}
+.bub{max-width:640px}
+.msg.me .bub{background:var(--deep);color:#fff;border-radius:18px 18px 4px 18px;padding:10px 15px;font-weight:500}
+.q{background:var(--card);border:1px solid var(--line);border-radius:4px 18px 18px 18px;padding:14px 17px}
+.q p{margin:0}
+.q .hint{margin-top:10px;font-size:13px;color:#6E655C;background:var(--soft);border-radius:10px;padding:9px 11px;display:flex;gap:8px}
+.q .hint b{color:var(--ink)}
+.meta{font-size:11.5px;color:var(--mut);margin:6px 2px 0;display:flex;gap:10px;align-items:center}
+.meta .src{display:inline-flex;align-items:center;gap:5px;font-weight:600}
+.meta .src i{width:6px;height:6px;border-radius:50%;background:var(--acc);font-style:normal}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{position:relative;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:9px 14px;font-weight:600;font-size:14px;text-align:left;transition:all .15s;max-width:100%}
+.chip:hover{border-color:var(--acc);color:var(--acch);background:#FFF8F5}
+.chip.sug{border-color:var(--acc);background:var(--accs);color:var(--acch)}
+.chip.sug:after{content:"из CRM";position:absolute;top:-9px;right:10px;background:var(--acc);color:#fff;font-size:10px;font-weight:800;letter-spacing:.03em;padding:1px 7px;border-radius:10px}
+.chip.picked{background:var(--deep);border-color:var(--deep);color:#fff}
+.chip:disabled{cursor:default}
+.chips.done{display:none}
+.kbd{font-size:10.5px;font-weight:800;color:var(--mut);border:1px solid var(--line);border-radius:5px;padding:0 5px;margin-right:7px;background:var(--soft)}
+.chip.picked .kbd{display:none}
+.back{font-size:12.5px;font-weight:700;color:var(--mut);margin-top:10px;display:inline-flex;gap:6px;align-items:center}
+.back:hover{color:var(--acc)}
+
+/* answer */
+.ans{border-radius:4px 20px 20px 20px;overflow:hidden;background:var(--card);border:1px solid var(--line);box-shadow:0 18px 40px -28px #5a2a1066}
+.ans-h{display:flex;align-items:center;gap:10px;padding:13px 17px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#FFF4EF,#fff)}
+.ans-h .badge{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--acc);border-radius:8px;padding:3px 8px}
+.ans-h .badge.g{background:var(--grn)}
+.ans-h small{color:var(--mut);font-size:12px;font-weight:600}
+.ans-b{padding:16px 17px}
+.ans-b .lead{font-size:18px;font-weight:800;letter-spacing:-.02em;line-height:1.3;margin:0}
+.route{margin-top:14px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.route div{display:grid;grid-template-columns:130px 1fr;gap:10px;padding:9px 13px;font-size:13.5px;border-top:1px solid var(--line)}
+.route div:first-child{border-top:0}
+.route dt{color:var(--mut);font-weight:600}
+.route dd{margin:0;font-weight:700}
+.note{margin-top:12px;background:var(--ambs);color:#7A4E0E;border-radius:12px;padding:10px 13px;font-size:13.5px;display:flex;gap:9px}
+.script{margin-top:14px;background:var(--deep);color:#F1EAE2;border-radius:14px;padding:14px 15px 12px;position:relative}
+.script h5{margin:0 0 8px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:#FF9D7A;font-weight:800}
+.script p{margin:0;font-size:14.5px;line-height:1.55}
+.script .row{display:flex;gap:8px;margin-top:12px}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;gap:7px;border-radius:11px;padding:8px 13px;font-weight:700;font-size:13px}
+.btn svg{width:15px;height:15px}
+.btn.acc{background:var(--acc);color:#fff}
+.btn.acc:hover{background:var(--acch)}
+.btn.dk{background:#352D27;color:#fff}
+.btn.dk:hover{background:#43392F}
+.btn.ln{border:1px solid var(--line);background:#fff}
+.btn.ln:hover{border-color:var(--acc)}
+.ans-f{display:flex;align-items:center;gap:8px;padding:11px 17px;border-top:1px solid var(--line);background:var(--soft);flex-wrap:wrap}
+.ans-f span{font-size:13px;color:var(--mut);font-weight:600;margin-right:4px}
+.fb{border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 11px;font-size:13px;font-weight:700}
+.fb:hover{border-color:var(--acc)}
+.fb.on{background:var(--grns);border-color:var(--grn);color:var(--grn)}
+.fb.no.on{background:var(--reds);border-color:var(--red);color:var(--red)}
+.ans-f .sp{flex:1}
+
+.typing{display:inline-flex;gap:4px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:4px 18px 18px 18px}
+.typing i{width:7px;height:7px;border-radius:50%;background:#CDBFB1;animation:bl 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bl{50%{background:var(--acc);transform:translateY(-3px)}}
+
+/* composer */
+.composer{flex:none;padding:0 32px 20px}
+.comp{max-width:820px;margin:0 auto;background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:6px 6px 6px 16px;display:flex;align-items:flex-end;gap:8px;box-shadow:0 20px 40px -32px #3b1a0a55;transition:border-color .15s}
+.comp:focus-within{border-color:#FFB08C;box-shadow:0 0 0 4px var(--accs)}
+.comp textarea{flex:1;border:0;outline:0;resize:none;padding:10px 0;min-height:44px;max-height:160px;background:none}
+.comp .crm{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--mut);padding:9px 11px;border-radius:12px;background:var(--soft)}
+.comp .crm:hover{color:var(--acc)}
+.send{width:44px;height:44px;border-radius:14px;background:var(--acc);color:#fff;display:grid;place-items:center;box-shadow:0 8px 20px -8px #FF4D17}
+.send:hover{background:var(--acch)}
+.send svg{width:19px;height:19px}
+.under{max-width:820px;margin:7px auto 0;font-size:11.5px;color:var(--mut);display:flex;gap:14px;padding:0 6px}
+.under kbd{font:inherit;font-weight:700;border:1px solid var(--line);border-radius:5px;padding:0 5px;background:#fff}
+
+/* ── side panel ─────────────────────── */
+.side{border-left:1px solid var(--line);background:var(--soft);overflow:auto;scrollbar-width:thin;padding:20px 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.card h4{margin:0;font-size:13px;font-weight:800;display:flex;align-items:center;gap:8px}
+.card h4 .sp{flex:1}
+.card h4 a{font-size:12px;color:var(--acc);font-weight:700;text-decoration:none}
+.deal{margin-top:12px}
+.deal .id{font-size:22px;font-weight:900;letter-spacing:-.03em}
+.deal .addr{font-size:13px;color:var(--mut);margin-top:2px}
+.screen{margin-top:12px;background:var(--deep);color:#fff;border-radius:14px;padding:12px 13px}
+.screen small{display:block;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:#FF9D7A;font-weight:800}
+.screen b{display:block;font-size:14px;margin-top:3px;line-height:1.3}
+.steps{display:flex;gap:3px;margin-top:10px}
+.steps i{flex:1;height:5px;border-radius:3px;background:#3E352E}
+.steps i.f{background:var(--acc)}
+.steps i.c{background:#FFB08C;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.45}}
+.kv{margin-top:12px;display:flex;flex-direction:column}
+.kv div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px dashed var(--line);font-size:13px}
+.kv div:first-child{border-top:0}
+.kv dt{color:var(--mut)}
+.kv dd{margin:0;font-weight:700;text-align:right}
+.tag{font-size:11.5px;font-weight:800;border-radius:7px;padding:2px 7px}
+.tag.g{background:var(--grns);color:var(--grn)}.tag.r{background:var(--reds);color:var(--red)}.tag.a{background:var(--ambs);color:var(--amb)}.tag.o{background:var(--accs);color:var(--acch)}
+.empty{margin-top:12px;color:var(--mut);font-size:13px}
+.trail{margin-top:12px;position:relative;padding-left:18px}
+.trail:before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:var(--track)}
+.trail .st{position:relative;padding:4px 0 10px}
+.trail .st:before{content:"";position:absolute;left:-17px;top:9px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid #CDBFB1}
+.trail .st.ch:before{background:var(--acc);border-color:var(--acc)}
+.trail .st.end:before{background:var(--grn);border-color:var(--grn)}
+.trail .st small{display:block;font-size:12px;color:var(--mut);line-height:1.35}
+.trail .st b{font-size:13px;font-weight:700;line-height:1.35;display:block}
+.trail .st button{font-size:11.5px;font-weight:700;color:var(--acc);margin-top:2px}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.stat div{background:var(--soft);border-radius:12px;padding:10px}
+.stat b{font-size:20px;font-weight:900;letter-spacing:-.03em;display:block}
+.stat small{font-size:11.5px;color:var(--mut);font-weight:600}
+
+/* ── admin ─────────────────────────── */
+.admin{display:grid;grid-template-columns:minmax(0,1fr) 380px;height:calc(100dvh - 66px)}
+.cols-wrap{overflow-y:auto;overflow-x:hidden;padding:20px 24px;min-width:0}
+.searchbar{display:flex;gap:10px;align-items:center;margin-bottom:16px}
+.search{flex:1;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:0 13px}
+.search input{flex:1;border:0;outline:0;padding:11px 0;background:none}
+.search svg{width:17px;height:17px;color:var(--mut)}
+.res{background:#fff;border:1px solid var(--line);border-radius:14px;margin:-8px 0 16px;overflow:hidden}
+.res button{display:block;width:100%;text-align:left;padding:9px 14px;border-top:1px solid var(--line);font-size:13.5px}
+.res button:first-child{border-top:0}
+.res button:hover{background:var(--soft)}
+.res small{display:block;color:var(--mut);font-size:12px}
+.res mark{background:#FFD6C7;border-radius:3px;padding:0 1px}
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:14px;font-size:12.5px}
+.crumbs button{padding:4px 9px;border-radius:9px;background:#fff;border:1px solid var(--line);font-weight:600}
+.crumbs button:hover{border-color:var(--acc)}
+.crumbs button:last-child{background:var(--deep);color:#fff;border-color:var(--deep)}
+.crumbs i{color:#C2B6A8;font-style:normal}
+.cols{display:flex;gap:12px;align-items:flex-start;overflow-x:auto;padding-bottom:10px;scrollbar-width:thin;scroll-behavior:smooth}
+.col{width:250px;flex:none;max-height:calc(100dvh - 210px);overflow:auto;scrollbar-width:thin;background:#fff;border:1px solid var(--line);border-radius:18px;padding:8px;animation:in .2s ease both}
+.col .qh{padding:9px 10px 10px;font-size:13px;font-weight:700;line-height:1.35;border-bottom:1px solid var(--line);margin-bottom:6px}
+.col .qh small{display:block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);font-weight:800;margin-bottom:3px}
+.opt{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 10px;border-radius:11px;font-size:13.5px;font-weight:600}
+.opt:hover{background:var(--soft)}
+.opt.on{background:var(--accs);color:var(--acch)}
+.opt .k{margin-left:auto;flex:none;font-size:10.5px;font-weight:800;border-radius:6px;padding:1px 6px}
+.opt .k.q{background:var(--track);color:var(--mut)}
+.opt .k.e{background:var(--grns);color:var(--grn)}
+.opt .k.t{background:var(--accs);color:var(--acc)}
+.opt .k.x{background:var(--reds);color:var(--red)}
+.col.leaf{border-color:#BFE3CD;background:linear-gradient(#F3FBF6,#fff)}
+.editor{border-left:1px solid var(--line);background:#fff;overflow:auto;padding:20px;scrollbar-width:thin}
+.editor h3{margin:4px 0 4px;font-size:20px;font-weight:900;letter-spacing:-.03em}
+.editor .sub{font-size:12.5px;color:var(--mut)}
+.fld{margin-top:14px}
+.fld label{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:800;color:var(--mut);margin-bottom:6px}
+.fld textarea,.fld input{width:100%;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:10px 12px;outline:0;resize:vertical}
+.fld textarea:focus,.fld input:focus{border-color:#FFB08C;background:#fff}
+.fld .two{display:grid;grid-template-columns:1fr;gap:8px}
+.chiprow{display:flex;flex-wrap:wrap;gap:6px}
+.chiprow span{font-size:12.5px;background:var(--track);border-radius:9px;padding:4px 9px;font-weight:600}
+.chiprow span.add{background:none;border:1px dashed #CDBFB1;color:var(--mut);cursor:pointer}
+.pubbar{position:sticky;bottom:-20px;margin:18px -20px -20px;padding:14px 20px;background:rgba(255,255,255,.94);backdrop-filter:blur(6px);border-top:1px solid var(--line);display:flex;gap:8px;align-items:center}
+.pubbar .sp{flex:1}
+.ver{margin-top:18px}
+.ver div{display:flex;gap:10px;padding:8px 0;border-top:1px dashed var(--line);font-size:12.5px}
+.ver b{font-weight:700}.ver small{color:var(--mut);display:block}
+.ver .n{width:30px;height:22px;border-radius:7px;background:var(--track);font-weight:800;font-size:11px;display:grid;place-items:center;flex:none}
+.ver div:first-of-type .n{background:var(--acc);color:#fff}
+
+/* ── analytics ─────────────────────── */
+.an{padding:24px 32px;max-width:1200px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.kpi small{font-size:12px;color:var(--mut);font-weight:700}
+.kpi b{display:block;font-size:34px;font-weight:900;letter-spacing:-.05em;line-height:1.1;margin-top:6px}
+.kpi .d{font-size:12px;font-weight:800}
+.kpi .d.up{color:var(--grn)}.kpi .d.dn{color:var(--red)}
+.kpi.dk{background:var(--deep);color:#fff;border-color:var(--deep)}
+.kpi.dk small{color:#A79D92}
+.kpi.dk b{color:var(--acc)}
+.grid2{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;margin-top:12px;align-items:start}
+.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px}
+.panel h4{margin:0 0 4px;font-size:15px;font-weight:800}
+.panel p.s{margin:0 0 14px;font-size:12.5px;color:var(--mut)}
+.bar{display:grid;grid-template-columns:200px 1fr 46px;gap:12px;align-items:center;font-size:13px;padding:6px 0}
+.bar .t{height:10px;background:var(--track);border-radius:6px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--acc);border-radius:6px}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+.gap{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:13.5px;align-items:flex-start}
+.gap:first-of-type{border-top:0}
+.gap q{flex:1;quotes:"«" "»";font-weight:600}
+.gap small{color:var(--mut);white-space:nowrap}
+.spark{display:flex;align-items:flex-end;gap:5px;height:120px;margin-top:6px}
+.spark div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;height:100%}
+.spark i{display:block;width:100%;border-radius:6px 6px 3px 3px;background:#FFD6C7}
+.spark div.today i{background:var(--acc)}
+.spark small{font-size:11px;color:var(--mut)}
+.demo{font-size:11px;font-weight:800;color:var(--amb);background:var(--ambs);border-radius:7px;padding:2px 8px;margin-left:8px;vertical-align:2px}
+
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--deep);color:#fff;padding:11px 16px;border-radius:14px;font-weight:600;font-size:14px;opacity:0;transition:all .25s;pointer-events:none;display:flex;gap:9px;align-items:center;z-index:9;box-shadow:0 20px 40px -14px #0008}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.toast i{width:8px;height:8px;border-radius:50%;background:var(--grn);font-style:normal}
+
+/* modal (attach CRM) */
+.ov{position:fixed;inset:0;background:#1B171488;backdrop-filter:blur(3px);display:none;place-items:center;z-index:8}
+.ov.on{display:grid}
+.modal{background:#fff;border-radius:22px;padding:24px;width:min(460px,92vw);box-shadow:0 30px 80px -20px #000a}
+.modal h3{margin:0 0 6px;font-size:22px;font-weight:900;letter-spacing:-.03em}
+.modal p{margin:0 0 14px;color:var(--mut);font-size:14px}
+.modal input{width:100%;border:1.5px solid var(--line);border-radius:13px;padding:12px 13px;outline:0}
+.modal input:focus{border-color:#FFB08C;box-shadow:0 0 0 4px var(--accs)}
+.modal .row{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
+
+@media (max-width:1180px){.app{grid-template-columns:76px minmax(0,1fr) 320px}.app.wide{grid-template-columns:76px minmax(0,1fr)}.logo div,.nav span,.rail h6,.hist,.prof div,.newbtn span,.nav .cnt{display:none}.nav button{justify-content:center}.logo{justify-content:center;padding:0}}
+@media (max-width:860px){.app{grid-template-columns:1fr}.rail,.side{display:none}.kpis{grid-template-columns:1fr 1fr}.grid2,.admin{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="rail">
+    <div class="logo"><i>ПИК</i><div><b>Сервис-чаты</b><small>Помощник менеджера</small></div></div>
+    <nav class="nav" id="nav">
+      <button data-v="chat" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span>Помощник</span></button>
+      <button data-v="admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 6h4a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H7M13 12h4"/></svg><span>Справочник</span></button>
+      <button data-v="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Аналитика</span><em class="cnt">3</em></button>
+    </nav>
+    <button class="newbtn" id="newDlg"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Новый диалог</span></button>
+    <h6>Сегодня</h6>
+    <div class="hist" id="hist"></div>
+    <div class="prof"><span class="ava">АС</span><div><b>Антон Соловьёв</b><small>Группа онлайн-заселения</small></div></div>
+  </aside>
+
+  <main class="main" id="main"></main>
+  <aside class="side" id="side"></aside>
+</div>
+
+<div class="ov" id="ov"><div class="modal">
+  <h3>Прикрепить сделку</h3>
+  <p>Вставь ссылку на сделку из CRM. Помощник подтянет дом, экран и даты заселения и сам подсветит нужные плашки.</p>
+  <input id="crmIn" placeholder="https://crm.pik.ru/deal/…" value="https://crm.pik.ru/deal/4815162">
+  <div class="row"><button class="btn ln" id="ovNo">Отмена</button><button class="btn acc" id="ovOk">Подтянуть данные</button></div>
+</div></div>
+<div class="toast" id="toast"><i></i><span></span></div>
+
+<script>
+const KB = {"start": {"text": "Что хочет сделать клиент?", "choices": [{"label": "Удалить документы", "next": "doc"}, {"label": "Изменить данные в документах", "next": "signed"}, {"label": "Отказывается сам вносить комментарии", "next": "critical"}, {"label": "Задаёт вопрос о документах УК", "next": "uk"}, {"label": "Ошибка после подписания АПП", "next": "postError"}, {"label": "Дополнительные продукты", "next": "products"}, {"label": "Не хватает документов или загружены неверные", "next": "missing"}, {"label": "Реквизиты и возврат БТИ", "next": "bti"}, {"label": "Замечания и акт осмотра", "next": "inspection"}, {"label": "Поддержка Forma", "next": "forma"}, {"label": "Сроки заселения или СМС", "next": "dates"}]}, "doc": {"text": "Какие документы клиент просит удалить?", "choices": [{"label": "ДС ГОСТ или ДС о продлении", "next": "ds"}, {"label": "Документы по заселению", "next": "stage"}, {"label": "Бланк голосования или договор управления", "next": "stageUK"}]}, "stage": {"text": "Какой экран был у клиента, когда он написал? В «Действиях» сделки найди последний переход на экран к этому времени.", "choices": [{"label": "Готово к онлайн-заселению", "next": "self"}, {"label": "Начало онлайн-заселения", "next": "self"}, {"label": "Согласование документов после исправления", "next": "typeEarly"}, {"label": "Ожидание исправления пакета документов", "next": "typeEarly"}, {"label": "Задолженность по БТИ перед клиентом", "next": "typeEarly"}, {"label": "Реквизиты по БТИ отправлены", "next": "typeEarly"}, {"label": "Задолженность клиента по БТИ", "next": "typeEarly"}, {"label": "Готовность к выпуску электронной подписи", "next": "typeEarly"}, {"label": "Ожидание выпуска подписи всеми участниками", "next": "typeEarly"}, {"label": "Электронные подписи выпущены", "next": "typeEarly"}, {"label": "Ожидание готовности объекта к заселению", "next": "typeEarly"}, {"label": "Экран с дисклеймером о том, что можно приезжать на осмотр", "next": "typeEarly"}, {"label": "Приглашение к заселению", "next": "typeEarly"}, {"label": "Ожидания документов для подписи", "next": "standard"}, {"label": "Подпись АПП квартиры", "next": "standard"}, {"label": "Ожидания подписи АПП квартиры всеми участниками сделки", "next": "standard"}, {"label": "Внесение замечаний после осмотра", "next": "standard"}, {"label": "Ожидание получения полного комплекта документов с актом осмотра", "next": "standard"}, {"label": "Подписание полного пакета документов с актом осмотра (клиент внёс замечания)", "next": "standard"}, {"label": "Ожидание подписания полного комплекта документов с актом осмотра всеми участниками сделки", "next": "standard"}, {"label": "Ожидание архива с подписанными документами", "next": "archive"}, {"label": "Архив подписанных документов", "next": "archive"}], "help": "stage"}, "standard": {"text": "Сверь комплект с обычным пакетом документов по заселению. Если состав стандартный, объясни клиенту, зачем подписывать документы. Чем закончился разговор?", "choices": [{"label": "Объяснение помогло", "next": "close"}, {"label": "Клиент всё равно просит удалить", "next": "type"}, {"label": "Состав пакета отличается", "next": "unusualPackage"}]}, "objection": {"text": "Проведи отработку возражения по стандартному пакету. Отработка помогла?", "choices": [{"label": "Да", "next": "close"}, {"label": "Нет", "next": "type"}]}, "stageUK": {"text": "Какой экран был у клиента, когда он написал? В «Действиях» сделки найди последний переход на экран к этому времени.", "choices": [{"label": "Готово к онлайн-заселению", "next": "self"}, {"label": "Начало онлайн-заселения", "next": "self"}, {"label": "Согласование документов после исправления", "next": "typeEarly"}, {"label": "Ожидание исправления пакета документов", "next": "typeEarly"}, {"label": "Задолженность по БТИ перед клиентом", "next": "typeEarly"}, {"label": "Реквизиты по БТИ отправлены", "next": "typeEarly"}, {"label": "Задолженность клиента по БТИ", "next": "typeEarly"}, {"label": "Готовность к выпуску электронной подписи", "next": "typeEarly"}, {"label": "Ожидание выпуска подписи всеми участниками", "next": "typeEarly"}, {"label": "Электронные подписи выпущены", "next": "typeEarly"}, {"label": "Ожидание готовности объекта к заселению", "next": "typeEarly"}, {"label": "Экран с дисклеймером о том, что можно приезжать на осмотр", "next": "typeEarly"}, {"label": "Приглашение к заселению", "next": "typeEarly"}, {"label": "Ожидания документов для подписи", "next": "standardUK"}, {"label": "Подпись АПП квартиры", "next": "standardUK"}, {"label": "Ожидания подписи АПП квартиры всеми участниками сделки", "next": "standardUK"}, {"label": "Внесение замечаний после осмотра", "next": "standardUK"}, {"label": "Ожидание получения полного комплекта документов с актом осмотра", "next": "standardUK"}, {"label": "Подписание полного пакета документов с актом осмотра (клиент внёс замечания)", "next": "standardUK"}, {"label": "Ожидание подписания полного комплекта документов с актом осмотра всеми участниками сделки", "next": "standardUK"}, {"label": "Ожидание архива с подписанными документами", "next": "archive"}, {"label": "Архив подписанных документов", "next": "archive"}], "help": "stage"}, "standardUK": {"text": "Сверь комплект с обычным пакетом документов по заселению. Если состав стандартный, объясни клиенту, зачем подписывать документы. Чем закончился разговор?", "choices": [{"label": "Объяснение помогло", "next": "close"}, {"label": "Клиент всё равно просит удалить", "next": "typeUK"}, {"label": "Состав пакета отличается", "next": "unusualPackage"}]}, "objectionUK": {"text": "Проведи отработку возражения по стандартному пакету. Отработка помогла?", "choices": [{"label": "Да", "next": "close"}, {"label": "Нет", "next": "typeUK"}]}, "typeEarly": {"text": "Какой «Тип заселения» указан в объекте недвижимости (ОН) по этой сделке?", "choices": [{"label": "Онлайн-заселение", "next": "switch"}, {"label": "Гибридное заселение", "next": "mail"}], "help": "type"}, "type": {"text": "Какой «Тип заселения» указан в объекте недвижимости (ОН) по этой сделке?", "choices": [{"label": "Онлайн-заселение", "next": "online"}, {"label": "Гибридное заселение", "next": "hybrid"}], "help": "type"}, "typeUK": {"text": "Какой «Тип заселения» указан в объекте недвижимости (ОН) по этой сделке?", "choices": [{"label": "Онлайн-заселение", "next": "onlineUK"}, {"label": "Гибридное заселение", "next": "hybrid"}], "help": "type"}, "ds": {"text": "Разъясни обязательность подписания по скрипту БЗ. Отработка помогла?", "choices": [{"label": "Да", "next": "close"}, {"label": "Нет", "next": "region"}]}, "region": {"text": "Где расположен проект?", "choices": [{"label": "Москва или Московская область", "next": "dsM"}, {"label": "Регион", "next": "dsR"}]}, "signed": {"text": "В действиях сделки есть этап «Подпись АПП квартиры»?", "choices": [{"label": "Да", "next": "complete"}, {"label": "Нет", "next": "personal"}], "help": "stage"}, "personal": {"text": "Требуется замена персональных данных?", "choices": [{"label": "Да", "next": "profile"}, {"label": "Нет", "next": "edit"}]}, "edit": {"text": "В каком документе нужны изменения?", "choices": [{"label": "ДС ГОСТ или ДС о продлении", "next": "dsEdit"}, {"label": "Документы по заселению", "next": "typeEdit"}, {"label": "БГ или ДУ", "next": "typeUK"}]}, "typeEdit": {"text": "Какой «Тип заселения» указан в объекте недвижимости (ОН) по этой сделке?", "choices": [{"label": "Онлайн-заселение", "next": "online"}, {"label": "Гибридное заселение", "next": "app"}], "help": "type"}, "app": {"text": "Требуются изменения в АПП?", "choices": [{"label": "Да", "next": "hybridApp"}, {"label": "Нет", "next": "hybrid"}]}, "critical": {"text": "По твоей оценке, клиент выражает негатив в этом диалоге?", "choices": [{"label": "Да", "next": "criticalStage"}, {"label": "Нет", "next": "noTicket"}]}, "criticalStage": {"text": "Какой экран был у клиента, когда он написал? В «Действиях» сделки найди последний переход на экран к этому времени.", "choices": [{"label": "Готово к онлайн-заселению", "next": "review"}, {"label": "Начало онлайн-заселения", "next": "criticalWorked"}, {"label": "Согласование документов после исправления", "next": "review"}, {"label": "Ожидание исправления пакета документов", "next": "review"}, {"label": "Задолженность по БТИ перед клиентом", "next": "review"}, {"label": "Реквизиты по БТИ отправлены", "next": "review"}, {"label": "Задолженность клиента по БТИ", "next": "review"}, {"label": "Готовность к выпуску электронной подписи", "next": "review"}, {"label": "Ожидание выпуска подписи всеми участниками", "next": "review"}, {"label": "Электронные подписи выпущены", "next": "review"}, {"label": "Ожидание готовности объекта к заселению", "next": "review"}, {"label": "Экран с дисклеймером о том, что можно приезжать на осмотр", "next": "review"}, {"label": "Приглашение к заселению", "next": "review"}, {"label": "Ожидания документов для подписи", "next": "review"}, {"label": "Подпись АПП квартиры", "next": "review"}, {"label": "Ожидания подписи АПП квартиры всеми участниками сделки", "next": "review"}, {"label": "Внесение замечаний после осмотра", "next": "review"}, {"label": "Ожидание получения полного комплекта документов с актом осмотра", "next": "review"}, {"label": "Подписание полного пакета документов с актом осмотра (клиент внёс замечания)", "next": "review"}, {"label": "Ожидание подписания полного комплекта документов с актом осмотра всеми участниками сделки", "next": "review"}, {"label": "Ожидание архива с подписанными документами", "next": "review"}, {"label": "Архив подписанных документов", "next": "review"}], "help": "stage"}, "criticalWorked": {"text": "Направь клиента в ЛК/МП для комментариев и проведи отработку. Помогло?", "choices": [{"label": "Да", "next": "close"}, {"label": "Нет", "next": "criticalRoute"}, {"label": "Вопрос не по документам УК", "next": "criticalOtherDocs"}]}, "uk": {"text": "Если вопрос информационный, используй БЗ и скрипты по документам УК. Отработка помогла?", "choices": [{"label": "Да", "next": "close"}, {"label": "Нет", "next": "infoRoute"}]}, "archive": {"text": "Документы подписаны. Скорректировать комплект по запросу на удаление уже нельзя."}, "self": {"text": "Направь клиента в ЛК или МП для самостоятельной корректировки. Обращение не создаётся."}, "switch": {"text": "Сверь текущий экран и переключи его по процессу «Смена этапов при онлайн-заселении»."}, "mail": {"text": "Клиент может повторно ознакомиться с документами и удалить ранее одобренные перед подписанием. Для ознакомления можно направить документы по электронной почте. Переключить экран нельзя."}, "close": {"text": "Закрой диалог согласно регламенту. Обращение не требуется."}, "noTicket": {"text": "Проведи отработку по БЗ и скриптам. Обращение не создаётся."}, "profile": {"text": "Направь клиента на pik.ru в «Профиль → Изменить данные». При обновлении паспортных данных приёмка сбросится к начальному этапу, её потребуется пройти повторно."}, "review": {"text": "Для этого условия маршрут требует уточнения лидера. Зафиксируй случай через обратную связь."}, "complete": {"text": "Что случилось с документами?", "choices": [{"label": "Не хватает акта ввода ИПУ", "next": "meterSignature"}, {"label": "Вкладыши или показания ИПУ неверные", "next": "meterCheck"}, {"label": "Нужно подписать АПП по ДКП", "next": "saleTransfer"}, {"label": "Ошибка после подписания АПП", "next": "postError"}]}, "dsEdit": {"text": "Что клиент хочет изменить в дополнительном соглашении?", "choices": [{"label": "Обнаружил ошибку", "next": "dsError"}, {"label": "Не согласен с пунктом", "next": "clause"}]}, "online": {"text": "Передай обращение.", "category": "Заселение онлайн", "sub": "Вопрос клиента по ОН при Онлайн", "tag": "Комплектность и корректировки документов", "note": null, "group": "Онлайн заселение менеджеры"}, "onlineUK": {"text": "Передай обращение.", "category": "Заселение онлайн", "sub": "Вопрос клиента по ОН при Онлайн", "tag": "Вопрос по документам УК"}, "criticalRoute": {"text": "Передай обращение.", "category": "Заселение онлайн", "sub": "Вопрос клиента по ОН при Онлайн", "tag": "Вопрос по документам УК", "note": "Опиши, как клиент выразил негатив и что предложил менеджер. Укажи, что отработка не помогла."}, "infoRoute": {"text": "Передай обращение.", "category": "Заселение онлайн", "sub": "Вопрос клиента по ОН при Онлайн", "tag": "Вопрос по документам УК", "note": "Укажи вопрос клиента и документ."}, "dsM": {"text": "Передай обращение.", "category": "Заселение онлайн", "sub": "Вопрос клиента по ОН при Онлайн", "tag": "Вопросы по ДС"}, "hybrid": {"text": "Передай обращение.", "category": "Заселение. Гибрид/Офлайн", "sub": "Вопросы по документам", "tag": "Корректировка документов"}, "hybridApp": {"text": "Передай обращение.", "category": "Заселение. Гибрид/Офлайн", "sub": "Вопросы по документам", "tag": "Вопросы по акту приема-передачи и акту осмотра"}, "dsR": {"text": "Передай обращение.", "category": "Заселение. Гибрид/Офлайн", "sub": "Вопросы по документам", "tag": "Удаление ДС"}, "dsError": {"text": "Уточни и проверь ошибку. Она связана с изменением персональных данных?", "choices": [{"label": "Да", "next": "passport"}, {"label": "Нет", "next": "errorRegion"}]}, "passport": {"text": "Клиент уже передал сканы заполненных страниц паспорта в установленном рабочем канале?", "choices": [{"label": "Да", "next": "errorRegion"}, {"label": "Нет", "next": "waitDocs"}]}, "waitDocs": {"text": "Запроси документы у клиента по рабочему процессу. Сообщи, что ожидаешь их для внесения изменений, и закрой чат по регламенту."}, "errorRegion": {"text": "В каком регионе расположен проект?", "choices": [{"label": "Москва или Московская область", "next": "dsMError"}, {"label": "Регион", "next": "dsRError"}]}, "dsMError": {"text": "Передай обращение.", "category": "Заселение онлайн", "sub": "Вопрос клиента по ОН при Онлайн", "tag": "Вопросы по ДС", "note": "Опиши ошибку и верные сведения. Приложи скан или фото в обращении, если клиент его передал."}, "dsRError": {"text": "Передай обращение.", "category": "Заселение. Гибрид/Офлайн", "sub": "Вопросы по документам", "tag": "Корректировка документов", "note": "Опиши ошибку и верные сведения. Приложи скан или фото в обращении, если клиент его передал."}, "clause": {"text": "Разъясни, что изменение отдельных пунктов ДС не предусмотрено. Отработка помогла?", "choices": [{"label": "Да", "next": "close"}, {"label": "Нет", "next": "removeDs"}]}, "removeDs": {"text": "Клиент согласен исключить ДС из комплекта?", "choices": [{"label": "Да", "next": "ds"}, {"label": "Нет", "next": "review"}]}, "cross": {"text": "Напиши, какого документа не хватает, что загружено неверно или какую ошибку нашёл клиент. Можно выбрать подходящий вариант.", "choices": [{"label": "Не хватает акта ввода ИПУ", "next": "meterSignature"}, {"label": "Вкладыши или показания ИПУ неверные", "next": "meterCheck"}, {"label": "Нужно подписать АПП по ДКП", "next": "saleTransfer"}, {"label": "Ошибка после подписания АПП", "next": "postError"}]}, "postError": {"text": "Уточни документ и характер ошибки, проверь её в CRM. Требуется замена персональных данных?", "choices": [{"label": "Да", "next": "postPassport"}, {"label": "Нет", "next": "task"}]}, "postPassport": {"text": "Клиент прислал в чат сканы всех страниц паспорта?", "choices": [{"label": "Да", "next": "task"}, {"label": "Нет", "next": "waitAppPassport"}]}, "task": {"text": "В сделке уже есть открытая задача по этому вопросу?", "choices": [{"label": "Да", "next": "existing"}, {"label": "Нет", "next": "postType"}]}, "existing": {"text": "Нового обращения по данному вопросу не создавай. В сделке уже есть открытая задача."}, "postType": {"text": "Какой «Тип заселения» указан в объекте недвижимости (ОН) по этой сделке?", "choices": [{"label": "Онлайн-заселение", "next": "postOnline"}, {"label": "Гибридное заселение", "next": "hybridDoc"}], "help": "type"}, "postOnline": {"text": "Передай обращение.", "category": "Заселение онлайн", "sub": "Вопрос клиента по ОН при Онлайн", "tag": "Комплектность и корректировки документов", "note": "Укажи документ, ошибку и верные данные. При необходимости приложи фото или сканы в обращении.", "group": null}, "hybridDoc": {"text": "В каком подписанном документе обнаружена ошибка?", "choices": [{"label": "Акт приёма-передачи (АПП)", "next": "hybridApp"}, {"label": "БГ, ДУ или документ ИПУ", "next": "hybrid"}, {"label": "Другой документ", "next": "hybridUnknownDoc"}]}, "waitPaid": {"text": "Сообщи клиенту, что ожидаешь подтверждение оплаты, и закрой чат по регламенту."}, "kbHelp": {"text": "Сориентируй клиента по действующей БЗ и скриптам."}, "measure": {"text": "Что нужно по услуге «ПИК-Обмеры»?", "choices": [{"label": "Ошибка в готовом плане", "next": "measureError"}, {"label": "Жалоба или благодарность", "next": "measureComplaint"}, {"label": "Стоимость, тариф или оформление", "next": "measureHelp"}, {"label": "Оплачено, вопрос по срокам", "next": "measureDue"}, {"label": "Ошибка оплаты или скачивания", "next": "measureTech"}, {"label": "Вопрос о содержании или получении плана", "next": "formaCheck2"}]}, "measureRoute": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "ПИК-Обмеры", "tag": "Оформление услуги"}, "measureHelp": {"text": "Сверь БЗ и скрипты. Услуга доступна в Москве и МО для корпусов, получивших разрешение на ввод. Удалось найти ответ?", "choices": [{"label": "Да", "next": "close"}, {"label": "Нет", "next": "measureRoute"}]}, "measureError": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "ПИК-Обмеры", "tag": "Оформление услуги", "note": "Уточни ошибку в плане, запроси и приложи скриншот."}, "measureTech": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "ПИК-Обмеры", "tag": "Техническая проблема с оформлением", "note": "Уточни ошибку, запроси скриншот. Передай по допуслуге."}, "measureLate": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "ПИК-Обмеры", "tag": "Сроки предоставления услуги", "note": "Укажи дату заказа и статус. Если клиент просит раньше, укажи это."}, "measureDue": {"text": "Проверь дату оформления и статус заказа в ЛК. Прошло 30 рабочих дней?", "choices": [{"label": "Срок истёк", "next": "measureLate"}, {"label": "Клиент просит подготовить раньше", "next": "measureLate"}, {"label": "Срок ещё идёт", "next": "kbHelp"}]}, "measurePlan": {"text": "Открой в БЗ «Поддержка Forma → Уточнённый обмерный план». Сверь по нему вопрос о содержании, сроке или способе получения плана."}, "measureComplaint": {"text": "Уточни, хочет ли клиент оставить жалобу или благодарность.", "choices": [{"label": "Жалоба", "next": "measureComplaintWork"}, {"label": "Благодарность", "next": "measureComplaintThanks"}]}, "measureComplaintWork": {"text": "Уточни причину жалобы и предложи помощь. Удалось отработать негатив?", "choices": [{"label": "Да", "next": "close"}, {"label": "Нет", "next": "measureComplaintSend"}]}, "measureComplaintSend": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "ПИК-Обмеры", "tag": "Оформление услуги", "note": "Выбери тему «Жалоба». Прими её в чате, направлять в ЛК или на почту не нужно."}, "measureComplaintThanks": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "ПИК-Обмеры", "tag": "Оформление услуги", "note": "Выбери тему «Благодарность». Укажи, за что клиент благодарит."}, "valuation": {"text": "Что нужно по услуге «ПИК-Оценка»?", "choices": [{"label": "Стоимость, условия, банк или оформление", "next": "valuationHelp"}, {"label": "Ошибочная оплата, нужен возврат", "next": "valuationRefund"}, {"label": "Жалоба или благодарность", "next": "valuationComplaint"}, {"label": "Ошибка в Полезных сервисах", "next": "valuationTech"}, {"label": "Ошибка на экране «Оценка недвижимости»", "next": "valuationScreen"}, {"label": "Клиент не получил отчёт", "next": "valuationReport"}]}, "valuationRoute": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "ПИК-Оценка", "tag": "Оформление услуги"}, "valuationHelp": {"text": "Сверь БЗ и скрипты. Если оценка заказана до передаточного акта, для подготовки отчёта нужен подписанный АПП. Удалось найти ответ?", "choices": [{"label": "Да", "next": "close"}, {"label": "Нет", "next": "valuationRoute"}]}, "valuationRefund": {"text": "Проверь дату, статус услуги и объект в ЛК. Клиент прислал подтверждение оплаты?", "choices": [{"label": "Да", "next": "valuationRoute"}, {"label": "Нет", "next": "waitPaid"}]}, "valuationComplaint": {"text": "Уточни, хочет ли клиент оставить жалобу или благодарность.", "choices": [{"label": "Жалоба", "next": "valuationComplaintWork"}, {"label": "Благодарность", "next": "valuationComplaintThanks"}]}, "valuationComplaintWork": {"text": "Уточни причину жалобы и предложи помощь. Удалось отработать негатив?", "choices": [{"label": "Да", "next": "close"}, {"label": "Нет", "next": "valuationComplaintSend"}]}, "valuationComplaintSend": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "ПИК-Оценка", "tag": "Оформление услуги", "note": "Выбери тему «Жалоба». Прими её в чате, направлять в ЛК или на почту не нужно."}, "valuationComplaintThanks": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "ПИК-Оценка", "tag": "Оформление услуги", "note": "Выбери тему «Благодарность». Укажи, за что клиент благодарит."}, "valuationTech": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "ПИК-Оценка", "tag": "Тех.ошибка в Полезных сервисах", "note": "Уточни ошибку и запроси скриншот."}, "valuationScreen": {"text": "Сверь БЗ и отработай по скрипту. Рекомендации помогли?", "choices": [{"label": "Да", "next": "close"}, {"label": "Нет", "next": "valuationScreenRoute"}]}, "valuationScreenRoute": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "ПИК-Оценка", "tag": "Ошибка на Экранах заселения"}, "valuationReport": {"text": "Для Добросчёт и РусБизнесОценки предложи проверить почту. Для Мобильной оценки проверь СМС со ссылкой. Клиент нашёл отчёт?", "choices": [{"label": "Да", "next": "close"}, {"label": "Нет", "next": "valuationDuplicate"}]}, "valuationDuplicate": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "ПИК-Оценка", "tag": "Продублировать отчёт"}, "techdocs": {"text": "Что нужно по услуге «Техническая документация»?", "choices": [{"label": "Стоимость, тариф или оформление", "next": "techdocsHelp"}, {"label": "Услуга недоступна", "next": "techdocsRegion"}, {"label": "Оплачено, вопрос по срокам", "next": "techdocsDue"}, {"label": "Ошибка оплаты или скачивания", "next": "techdocsError"}]}, "techdocsRoute": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "Техническая документация", "tag": "Оформление услуги"}, "techdocsHelp": {"text": "Сверь БЗ и скрипты. Услуга доступна в Москве и МО после получения ЗОС. Удалось найти ответ?", "choices": [{"label": "Да", "next": "close"}, {"label": "Нет", "next": "techdocsRoute"}]}, "techdocsRegion": {"text": "Где расположен проект?", "choices": [{"label": "Москва или Московская область", "next": "techdocsZos"}, {"label": "Регион", "next": "techdocsUnavailable"}]}, "techdocsUnavailable": {"text": "Услуга недоступна для региональных проектов."}, "techdocsZos": {"text": "В объекте недвижимости есть заключение о соответствии дома (ЗОС)?", "choices": [{"label": "Да", "next": "techdocsCheck"}, {"label": "Нет", "next": "techdocsAwait"}]}, "techdocsAwait": {"text": "Услуга доступна после получения ЗОС."}, "techdocsCheck": {"text": "Сверь БЗ. Если документация поэтажная и поквартирной нет, сервис не подготовит техплан. Рекомендации помогли?", "choices": [{"label": "Да", "next": "close"}, {"label": "Нет", "next": "techdocsDisplay"}]}, "techdocsDisplay": {"text": "Передай обращение.", "category": "Техническая поддержка CRM", "sub": "Полезные сервисы CRM", "tag": "Другая услуга", "note": "Укажи, что ЗОС получено. Уточни, исключение ли это. Если нет, попроси исправить отображение услуги."}, "techdocsDue": {"text": "Проверь дату оформления и статус заказа в ЛК. Прошло 10 рабочих дней?", "choices": [{"label": "Срок истёк", "next": "measureLate"}, {"label": "Клиент просит подготовить раньше", "next": "measureLate"}, {"label": "Срок ещё идёт", "next": "kbHelp"}]}, "techdocsError": {"text": "Уточни ошибку, запроси скриншот и дай рекомендации. Помогло?", "choices": [{"label": "Да", "next": "close"}, {"label": "Нет", "next": "techdocsTech"}]}, "techdocsTech": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "Техническая документация", "tag": "Техническая проблема с оформлением", "note": "Укажи ошибку и приложи скриншот."}, "tax": {"text": "Что нужно по услуге «Налоговый вычет»?", "choices": [{"label": "Вопрос по услуге или сертификату", "next": "taxHelp"}, {"label": "Отказ и возврат оплаты", "next": "taxRefund"}, {"label": "Услуга недоступна или ошибка оплаты", "next": "taxError"}]}, "taxRoute": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "Налоговый вычет", "tag": "Общая консультация"}, "taxHelp": {"text": "Проверь БЗ и скрипты по услуге. Удалось найти ответ?", "choices": [{"label": "Да", "next": "close"}, {"label": "Нет", "next": "taxRoute"}]}, "taxRefund": {"text": "Проверь дату и статус услуги в ЛК. С момента оплаты прошло больше 14 дней?", "choices": [{"label": "Да", "next": "taxLate"}, {"label": "Нет", "next": "taxReceipt"}]}, "taxLate": {"text": "По регламенту услуги возврат доступен в течение 14 дней с момента оплаты и получения сертификата. Сверь даты, прежде чем сообщать решение клиенту."}, "taxReceipt": {"text": "Клиент прислал чек и последние четыре цифры карты в рабочем чате?", "choices": [{"label": "Да", "next": "taxRefundRoute"}, {"label": "Нет", "next": "waitPaid"}]}, "taxRefundRoute": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "Налоговый вычет", "tag": "Общая консультация", "note": "Укажи последние четыре цифры карты и приложи чек в SD."}, "taxError": {"text": "Уточни ошибку, запроси скриншот и дай рекомендации. Помогло?", "choices": [{"label": "Да", "next": "close"}, {"label": "Нет", "next": "taxTech"}]}, "taxTech": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "Налоговый вычет", "tag": "Техническая проблема с оформлением"}, "warranty": {"text": "Что нужно по услуге «Продленная гарантия»?", "choices": [{"label": "Стоимость или оформление", "next": "warrantyHelp"}, {"label": "Ошибка при заявке", "next": "warrantyTech"}]}, "warrantyRoute": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "Продленная гарантия", "tag": "Общая консультация"}, "warrantyHelp": {"text": "Проверь БЗ и скрипты по услуге. Удалось найти ответ?", "choices": [{"label": "Да", "next": "close"}, {"label": "Нет", "next": "warrantyRoute"}]}, "warrantyTech": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "Продленная гарантия", "tag": "Техническая проблема с оформлением", "note": "Уточни ошибку, запроси и приложи скриншот."}, "insurance": {"text": "Что нужно по услуге «Страхование имущества»?", "choices": [{"label": "Узнать стоимость полиса", "next": "insuranceCost"}, {"label": "Оформить полис", "next": "insuranceEnroll"}, {"label": "Жалоба или благодарность", "next": "insuranceComplaint"}, {"label": "Ошибка оформления", "next": "insuranceTech"}, {"label": "Нужен звонок специалиста", "next": "insuranceHelp"}, {"label": "По заявке ещё не связались", "next": "insuranceTiming"}, {"label": "Шаг в Ходе сделки не стал зелёным", "next": "insuranceGreen"}, {"label": "Полис не пришёл на почту", "next": "insuranceSpam"}, {"label": "Клиент хочет пропустить экран страхования", "next": "insuranceSkip"}]}, "insuranceRoute": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "Страхование имущества", "tag": "Общая консультация"}, "insuranceHelp": {"text": "Проверь БЗ и скрипты по услуге. Удалось найти ответ?", "choices": [{"label": "Да", "next": "close"}, {"label": "Нет", "next": "insuranceRoute"}]}, "insuranceCost": {"text": "Сверь БЗ и скрипты. Удалось ответить на вопрос о стоимости?", "choices": [{"label": "Да", "next": "close"}, {"label": "Нет", "next": "insuranceConsent"}]}, "insuranceConsent": {"text": "Клиент готов заключить договор и просит расчёт?", "choices": [{"label": "Да", "next": "insuranceCalculate"}, {"label": "Нет", "next": "insuranceLanding"}]}, "insuranceCalculate": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "Страхование имущества", "tag": "Расчет полиса"}, "insuranceLanding": {"text": "Направь ссылку на лендинг страхования из БЗ. Обращение не требуется."}, "insuranceEnroll": {"text": "Сверь информацию по оформлению в БЗ. Какой результат?", "choices": [{"label": "Ответ найден", "next": "close"}, {"label": "Ответа нет", "next": "insuranceEnrollRoute"}, {"label": "Клиент готов к оформлению", "next": "insuranceEnrollRoute"}]}, "insuranceEnrollRoute": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "Страхование имущества", "tag": "Оформление полиса"}, "insuranceComplaint": {"text": "Уточни, хочет ли клиент оставить жалобу или благодарность.", "choices": [{"label": "Жалоба", "next": "insuranceComplaintWork"}, {"label": "Благодарность", "next": "insuranceComplaintThanks"}]}, "insuranceComplaintWork": {"text": "Уточни причину жалобы и предложи помощь. Удалось отработать негатив?", "choices": [{"label": "Да", "next": "close"}, {"label": "Нет", "next": "insuranceComplaintSend"}]}, "insuranceComplaintSend": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "Страхование имущества", "tag": "Оформление полиса", "note": "Выбери тему «Жалоба». Прими её в чате, направлять в ЛК или на почту не нужно."}, "insuranceComplaintThanks": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "Страхование имущества", "tag": "Оформление полиса", "note": "Выбери тему «Благодарность». Укажи, за что клиент благодарит."}, "insuranceTech": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "Страхование имущества", "tag": "Техническая проблема с оформлением полиса", "note": "Уточни ошибку и приложи скриншот."}, "insuranceTiming": {"text": "Как оформлялась заявка?", "choices": [{"label": "Самостоятельно", "next": "insurance15"}, {"label": "На экране заселения", "next": "insurance30"}]}, "insurance15": {"text": "После подачи заявки прошло больше 15 минут?", "choices": [{"label": "Да", "next": "insuranceWaitRoute"}, {"label": "Нет", "next": "kbHelp"}]}, "insuranceWaitRoute": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "Страхование имущества", "tag": "Согласование заявки свыше 15 минут"}, "insurance30": {"text": "Извинись за ожидание и уточни время заявки. Прошло больше 30 минут?", "choices": [{"label": "Да", "next": "insuranceLeader"}, {"label": "Нет", "next": "kbHelp"}]}, "insuranceLeader": {"text": "Передай случай лидеру в ТГ по принятой структуре. Сориентируй клиента на ожидание."}, "insuranceGreen": {"text": "Проверь в ЛК и сделке: заявка оплачена, а шаг «Страхование имущества» всё ещё не зелёный?", "choices": [{"label": "Да", "next": "insuranceDigital"}, {"label": "Нет", "next": "kbHelp"}]}, "insuranceDigital": {"text": "Передай обращение.", "category": "Сопровождение digital-продуктов", "sub": "Сопровождение digital продуктов", "tag": "Ход сделки", "note": "Попроси скорректировать этап. Укажи, что заявка оплачена."}, "insuranceSpam": {"text": "Клиент согласен проверить «Спам» и письма от страховой компании?", "choices": [{"label": "Согласен проверить", "next": "close"}, {"label": "Уже проверял или не согласен", "next": "insuranceDealDocs"}]}, "insuranceDealDocs": {"text": "В «Документах» сделки есть финальный полис?", "choices": [{"label": "Да", "next": "insuranceSend"}, {"label": "Нет", "next": "insuranceLinkDocs"}]}, "insuranceLinkDocs": {"text": "Открой «Связанные → Заявки на страхование», затем документы нужной заявки. Полис есть?", "choices": [{"label": "Да", "next": "insuranceSend"}, {"label": "Нет", "next": "insuranceWhen"}]}, "insuranceSend": {"text": "Проверь, что это финальный полис, и отправь PDF клиенту на почту по рабочему процессу."}, "insuranceWhen": {"text": "Когда оформлена страховка? Сверь «Вид страхования» и даты сделки и заселения.", "choices": [{"label": "При покупке", "next": "insurancePurchase"}, {"label": "На заселении или после", "next": "insuranceTech"}]}, "insurancePurchase": {"text": "Передай обращение.", "category": "Back. Продажи", "sub": "Договор утверждён", "tag": "Вопросы по страховке"}, "insuranceSkip": {"text": "Объясни, что после ввода данных об ипотеке и получения расчёта клиент сможет продолжить. Какой результат?", "choices": [{"label": "Помогло", "next": "close"}, {"label": "Банка нет в списке", "next": "insuranceRoute"}, {"label": "Отработка не помогла", "next": "insuranceConsult"}]}, "insuranceConsult": {"text": "Нажал ли клиент «Получить консультацию»?", "choices": [{"label": "Уже нажал", "next": "kbHelp"}, {"label": "Категорически отказывается", "next": "insuranceNegative"}, {"label": "Ещё не нажал", "next": "kbHelp"}]}, "insuranceNegative": {"text": "Передай обращение.", "category": "Заселение. Доп.продукты", "sub": "Страхование имущества", "tag": "Общая консультация", "note": "Опиши отказ клиента самостоятельно нажать «Получить консультацию»."}, "products": {"text": "О какой допуслуге вопрос?", "choices": [{"label": "ПИК-Обмеры", "next": "measure"}, {"label": "ПИК-Оценка", "next": "valuation"}, {"label": "Техническая документация", "next": "techdocs"}, {"label": "Налоговый вычет", "next": "tax"}, {"label": "Продлённая гарантия", "next": "warranty"}, {"label": "Страхование имущества", "next": "insurance"}]}, "missing": {"text": "Что случилось?", "choices": [{"label": "Не хватает акта ввода ИПУ", "next": "meterSignature"}, {"label": "Вкладыши или показания ИПУ неверные", "next": "meterCheck"}, {"label": "Нужно подписать АПП по ДКП", "next": "saleTransfer"}]}, "meterSignature": {"text": "Какой способ подписания указан в сделке?", "choices": [{"label": "Электронное", "next": "meterArchive"}, {"label": "На бумаге", "next": "meterPaper"}]}, "meterArchive": {"text": "В «Документы → Архив для ЭР Заселение → Архив» есть PDF акта ввода ИПУ?", "choices": [{"label": "Да", "next": "meterSend"}, {"label": "Нет", "next": "online"}]}, "meterPaper": {"text": "Есть «Акт ввода ИПУ (скан)» отдельно либо среди сканов передаточного акта или акта осмотра?", "choices": [{"label": "Да", "next": "meterSend"}, {"label": "Нет", "next": "hybrid"}]}, "meterSend": {"text": "Проверь, заполнены ли показания, и направь акт клиенту."}, "meterCheck": {"text": "Уточни расхождение. Для счётчиков сверь номера и показания в Красной админке. Данные совпали?", "choices": [{"label": "Да", "next": "meterExplain"}, {"label": "Нет", "next": "meterPhoto"}]}, "meterExplain": {"text": "Разъясни клиенту, что данные совпадают. Обращение не требуется."}, "meterPhoto": {"text": "Клиент прислал фото счётчиков с показаниями?", "choices": [{"label": "Да", "next": "meterType"}, {"label": "Нет", "next": "meterAwait"}]}, "meterAwait": {"text": "Сообщи, что ожидаешь фото для исправления, и закрой чат по регламенту."}, "meterType": {"text": "Какой «Тип заселения» указан в объекте недвижимости (ОН) по этой сделке?", "choices": [{"label": "Онлайн-заселение", "next": "online"}, {"label": "Гибридное заселение", "next": "meterHybrid"}], "help": "type"}, "meterHybrid": {"text": "В чём ошибка?", "choices": [{"label": "Загружены неверные документы", "next": "hybrid"}, {"label": "Паспорта ИПУ отсутствуют или не подходят", "next": "meterParts"}]}, "meterParts": {"text": "Передай обращение.", "category": "Заселение. Гибрид/Офлайн", "sub": "Вопросы по документам", "tag": "Получение комплектующих (паспорта ИПУ, доп.оборудование)", "note": "Укажи, каких паспортов не хватает или в чём расхождение."}, "saleTransfer": {"text": "В поле «Передача объекта» указано, что передача по акту?", "choices": [{"label": "Да", "next": "saleArchive"}, {"label": "Нет", "next": "saleNo"}]}, "saleArchive": {"text": "Дом архивный?", "choices": [{"label": "Да", "next": "hybridApp"}, {"label": "Нет", "next": "saleCurrent"}]}, "saleNo": {"text": "Сообщи, что АПП подписывать не требуется. Действуй по БЗ и скрипту."}, "saleCurrent": {"text": "Действуй по процессу заселения в зависимости от его типа. Документ подписывается на заселении."}, "bti": {"text": "Что случилось с реквизитами или возвратом БТИ?", "choices": [{"label": "Пропустил экран ввода", "next": "btiMiss"}, {"label": "Экрана ввода не было", "next": "btiAbsent"}, {"label": "Возврат денег не поступил", "next": "btiEligible"}, {"label": "Прислал заполненное заявление", "next": "btiUnilateral"}]}, "btiMiss": {"text": "На какой части заселения клиент? Сверь последнее действие по сделке.", "choices": [{"label": "До экрана «Подойдите к подъезду»", "next": "btiEarlyType"}, {"label": "Прошёл «Подойдите к подъезду»", "next": "btiType"}]}, "btiAbsent": {"text": "Где сейчас клиент? Сверь экран в действиях сделки.", "choices": [{"label": "От «Подойдите к подъезду» до подписания полного пакета", "next": "btiLater"}, {"label": "Архив, знакомство с УК или подписание акта осмотра с довнесёнными замечаниями", "next": "btiType"}]}, "btiLater": {"text": "Объясни, что внести реквизиты можно будет дальше по процессу."}, "btiEarlyType": {"text": "Какой «Тип заселения» указан в объекте недвижимости (ОН) по этой сделке?", "choices": [{"label": "Онлайн-заселение", "next": "switch"}, {"label": "Гибридное заселение", "next": "btiApplication"}], "help": "type"}, "btiType": {"text": "Какой «Тип заселения» указан в объекте недвижимости (ОН) по этой сделке?", "choices": [{"label": "Онлайн-заселение", "next": "online"}, {"label": "Гибридное заселение", "next": "btiApplication"}], "help": "type"}, "btiApplication": {"text": "Передай задачу на подготовку заявления для внесения реквизитов.", "category": "Подготовка документов", "sub": "Справка"}, "btiEligible": {"text": "В «Взаиморасчётах» предусмотрен возврат по обмерам БТИ?", "choices": [{"label": "Да", "next": "btiFilled"}, {"label": "Нет", "next": "btiNo"}]}, "btiNo": {"text": "Сориентируй клиента по условиям договора о взаиморасчётах."}, "btiFilled": {"text": "В «Документах» заполнено «Заявление возврат д/с по обмерам»?", "choices": [{"label": "Да", "next": "btiTen"}, {"label": "Нет", "next": "btiApplication"}]}, "btiTen": {"text": "С даты подписания АПП прошло больше 10 рабочих дней?", "choices": [{"label": "Да", "next": "btiPaid"}, {"label": "Нет", "next": "btiWait"}]}, "btiWait": {"text": "Сориентируй клиента на 10 рабочих дней после подписания передаточного акта и заявления."}, "btiPaid": {"text": "Платёж отображается в платежах?", "choices": [{"label": "Да", "next": "btiPaymentDate"}, {"label": "Нет", "next": "btiUnilateral"}]}, "btiPaymentDate": {"text": "Сообщи, что платёж отправлен, и назови дату из платежей."}, "btiUnilateral": {"text": "По сделке выставлен ОАПП?", "choices": [{"label": "Да", "next": "btiOapp"}, {"label": "Нет", "next": "btiRefund"}]}, "btiOapp": {"text": "Передай обращение.", "category": "Заселение. Устранение замечаний", "sub": "Заявления клиентов (заселение)", "tag": "Возврат ДС по БТИ"}, "btiRefund": {"text": "Передай обращение.", "category": "Заселение онлайн", "sub": "Вопрос клиента по ОН при Онлайн", "tag": "Возврат БТИ"}, "inspection": {"text": "Что просит клиент?", "choices": [{"label": "Добавить замечания", "next": "inspectionSigned"}, {"label": "Категорически отказывается сам писать замечания", "next": "inspectionRefuses"}, {"label": "Направить акт осмотра на подписание", "next": "inspectionWhen"}, {"label": "Изменить форму акта, добавить СНиП или ГОСТ", "next": "inspectionForm"}]}, "inspectionSigned": {"text": "АПП подписан? Проверь действия в сделке.", "choices": [{"label": "Да", "next": "inspectionPersonal"}, {"label": "Нет", "next": "inspectionSwitch"}]}, "inspectionPersonal": {"text": "Предложи оставить заявку в ЛК в разделе «Замечания»."}, "inspectionSwitch": {"text": "Если осмотр в ЛК уже завершён, создай задачу из сделки.", "category": "Лидер онлайн", "sub": "Переключение экрана кабинет"}, "inspectionRefuses": {"text": "Предложи ЛК → «Замечания» или почту info@pik.ru. Отработка помогла?", "choices": [{"label": "Да", "next": "close"}, {"label": "Нет", "next": "inspectionEscalate"}]}, "inspectionEscalate": {"text": "Передай обращение.", "category": "Заселение онлайн", "sub": "Вопрос клиента по ОН при Онлайн", "tag": "Комплектность и корректировки документов", "note": "Укажи, что клиент отказался вносить замечания и отработка не помогла.", "group": "Онлайн заселение менеджеры"}, "inspectionWhen": {"text": "Когда клиент требует составить акт?", "choices": [{"label": "До записи на устранение замечаний", "next": "inspectionBefore"}, {"label": "После записи или встречи", "next": "inspectionMeeting"}]}, "inspectionBefore": {"text": "Объясни, что акт осмотра не подписывается. Отработка помогла?", "choices": [{"label": "Да", "next": "close"}, {"label": "Нет", "next": "inspectionMail"}]}, "inspectionMeeting": {"text": "В сделке → Клиент → Связанные → Встречи есть встреча с мобильной бригадой?", "choices": [{"label": "Да", "next": "inspectionApp"}, {"label": "Нет", "next": "inspectionMail"}]}, "inspectionApp": {"text": "Передай обращение.", "category": "Заселение. Гибрид/Офлайн", "sub": "Вопросы по документам", "tag": "Вопросы по акту приема-передачи и акту осмотра", "note": "Укажи, что клиент требует акт осмотра на подписание и отработка не помогла."}, "inspectionMail": {"text": "Предложи направить запрос на info@pik.ru для официального ответа застройщика."}, "inspectionForm": {"text": "Объясни, что переписывать акт осмотра и пункты нормативов не требуется, достаточно описать замечание. Отработка помогла?", "choices": [{"label": "Да", "next": "close"}, {"label": "Нет", "next": "inspectionNorms"}]}, "inspectionNorms": {"text": "Попроси перечислить все замечания. Если для устранения понадобятся конкретные нормативные документы, их запросят позже. Отработка помогла?", "choices": [{"label": "Да", "next": "close"}, {"label": "Нет", "next": "inspectionMail"}]}, "forma": {"text": "По какой теме вопрос к Forma?", "choices": [{"label": "Сроки заселения Forma", "next": "formaCheck0"}, {"label": "Сроки получения ЗОС и РВЭ", "next": "formaCheck1"}, {"label": "Уточненный обмерный план", "next": "formaCheck2"}, {"label": "Обмеры БТИ", "next": "formaCheck3"}, {"label": "Исполнительная и проектная документация по квартире (запрос)", "next": "formaCheck4"}, {"label": "Оформление квартиры в собственность/перепланировка", "next": "formaCheck5"}, {"label": "Сроки устранения замечаний по акту осмотра", "next": "formaCheck6"}, {"label": "Сроки устранения замечаний по гарантии", "next": "formaCheck7"}, {"label": "Вопросы управляющей компании", "next": "formaCheck8"}, {"label": "Компенсация по неустойке", "next": "formaCheck9"}, {"label": "Когда осуществят возврат по БТИ (уменьшение площади)", "next": "formaCheck10"}, {"label": "Получение справки о том, что АПП не подписан", "next": "formaCheck11"}, {"label": "Изменение контактных данных в ЛК", "next": "formaCheck12"}, {"label": "Где находится офис заселения", "next": "formaCheck13"}, {"label": "Как можно попасть в детский сад", "next": "formaCheck14"}]}, "formaCheck0": {"text": "Это один из проектов Forma? FORST, PORTLAND, Moments, Soul, Pave (ПЕЙВ), ТАТУМ, Индиво, Натив, Среда на Лобачевского, Среда на Кутузовском.", "choices": [{"label": "Да", "next": "formaRoute0"}, {"label": "Нет", "next": "formaOther"}]}, "formaRoute0": {"text": "Передай обращение.", "category": "Поддержка Forma", "sub": "Вопросы по заселению", "tag": "Сроки заселения Forma"}, "formaCheck1": {"text": "Это один из проектов Forma? FORST, PORTLAND, Moments, Soul, Pave (ПЕЙВ), ТАТУМ, Индиво, Натив, Среда на Лобачевского, Среда на Кутузовском.", "choices": [{"label": "Да", "next": "formaRoute1"}, {"label": "Нет", "next": "formaOther"}]}, "formaRoute1": {"text": "Передай обращение.", "category": "Поддержка Forma", "sub": "Вопросы по заселению", "tag": "Сроки получения ЗОС и РВЭ"}, "formaCheck2": {"text": "Это один из проектов Forma? FORST, PORTLAND, Moments, Soul, Pave (ПЕЙВ), ТАТУМ, Индиво, Натив, Среда на Лобачевского, Среда на Кутузовском.", "choices": [{"label": "Да", "next": "formaRoute2"}, {"label": "Нет", "next": "formaOther"}]}, "formaRoute2": {"text": "Передай обращение.", "category": "Поддержка Forma", "sub": "Вопросы по заселению", "tag": "Уточненный обмерный план"}, "formaCheck3": {"text": "Это один из проектов Forma? FORST, PORTLAND, Moments, Soul, Pave (ПЕЙВ), ТАТУМ, Индиво, Натив, Среда на Лобачевского, Среда на Кутузовском.", "choices": [{"label": "Да", "next": "formaRoute3"}, {"label": "Нет", "next": "formaOther"}]}, "formaRoute3": {"text": "Передай обращение.", "category": "Поддержка Forma", "sub": "Вопросы по заселению", "tag": "Обмеры БТИ"}, "formaCheck4": {"text": "Это один из проектов Forma? FORST, PORTLAND, Moments, Soul, Pave (ПЕЙВ), ТАТУМ, Индиво, Натив, Среда на Лобачевского, Среда на Кутузовском.", "choices": [{"label": "Да", "next": "formaRoute4"}, {"label": "Нет", "next": "formaOther"}]}, "formaRoute4": {"text": "Передай обращение.", "category": "Поддержка Forma", "sub": "Вопросы по заселению", "tag": "Исполнительная и проектная документация по квартире (запрос)"}, "formaCheck5": {"text": "Это один из проектов Forma? FORST, PORTLAND, Moments, Soul, Pave (ПЕЙВ), ТАТУМ, Индиво, Натив, Среда на Лобачевского, Среда на Кутузовском.", "choices": [{"label": "Да", "next": "formaRoute5"}, {"label": "Нет", "next": "formaOther"}]}, "formaRoute5": {"text": "Передай обращение.", "category": "Поддержка Forma", "sub": "Вопросы по заселению", "tag": "Оформление квартиры в собственность/перепланировка"}, "formaCheck6": {"text": "Это один из проектов Forma? FORST, PORTLAND, Moments, Soul, Pave (ПЕЙВ), ТАТУМ, Индиво, Натив, Среда на Лобачевского, Среда на Кутузовском.", "choices": [{"label": "Да", "next": "formaRoute6"}, {"label": "Нет", "next": "formaOther"}]}, "formaRoute6": {"text": "Передай обращение.", "category": "Поддержка Forma", "sub": "Вопросы по заселению", "tag": "Сроки устранения замечаний по акту осмотра"}, "formaCheck7": {"text": "Это один из проектов Forma? FORST, PORTLAND, Moments, Soul, Pave (ПЕЙВ), ТАТУМ, Индиво, Натив, Среда на Лобачевского, Среда на Кутузовском.", "choices": [{"label": "Да", "next": "formaRoute7"}, {"label": "Нет", "next": "formaOther"}]}, "formaRoute7": {"text": "Передай обращение.", "category": "Поддержка Forma", "sub": "Вопросы по заселению", "tag": "Сроки устранения замечаний по гарантии"}, "formaCheck8": {"text": "Это один из проектов Forma? FORST, PORTLAND, Moments, Soul, Pave (ПЕЙВ), ТАТУМ, Индиво, Натив, Среда на Лобачевского, Среда на Кутузовском.", "choices": [{"label": "Да", "next": "formaRoute8"}, {"label": "Нет", "next": "formaOther"}]}, "formaRoute8": {"text": "Передай обращение.", "category": "Поддержка Forma", "sub": "Вопросы по заселению", "tag": "Вопросы управляющей компании"}, "formaCheck9": {"text": "Это один из проектов Forma? FORST, PORTLAND, Moments, Soul, Pave (ПЕЙВ), ТАТУМ, Индиво, Натив, Среда на Лобачевского, Среда на Кутузовском.", "choices": [{"label": "Да", "next": "formaRoute9"}, {"label": "Нет", "next": "formaOther"}]}, "formaRoute9": {"text": "Передай обращение.", "category": "Поддержка Forma", "sub": "Вопросы по заселению", "tag": "Компенсация по неустойке"}, "formaCheck10": {"text": "Это один из проектов Forma? FORST, PORTLAND, Moments, Soul, Pave (ПЕЙВ), ТАТУМ, Индиво, Натив, Среда на Лобачевского, Среда на Кутузовском.", "choices": [{"label": "Да", "next": "formaRoute10"}, {"label": "Нет", "next": "formaOther"}]}, "formaRoute10": {"text": "Передай обращение.", "category": "Поддержка Forma", "sub": "Вопросы по заселению", "tag": "Когда осуществят возврат по БТИ (уменьшение площади)"}, "formaCheck11": {"text": "Это один из проектов Forma? FORST, PORTLAND, Moments, Soul, Pave (ПЕЙВ), ТАТУМ, Индиво, Натив, Среда на Лобачевского, Среда на Кутузовском.", "choices": [{"label": "Да", "next": "formaRoute11"}, {"label": "Нет", "next": "formaOther"}]}, "formaRoute11": {"text": "Передай обращение.", "category": "Поддержка Forma", "sub": "Вопросы по заселению", "tag": "Получение справки о том, что АПП не подписан"}, "formaCheck12": {"text": "Это один из проектов Forma? FORST, PORTLAND, Moments, Soul, Pave (ПЕЙВ), ТАТУМ, Индиво, Натив, Среда на Лобачевского, Среда на Кутузовском.", "choices": [{"label": "Да", "next": "formaRoute12"}, {"label": "Нет", "next": "formaOther"}]}, "formaRoute12": {"text": "Передай обращение.", "category": "Поддержка Forma", "sub": "Вопросы по заселению", "tag": "Изменение контактных данных в ЛК"}, "formaCheck13": {"text": "Это один из проектов Forma? FORST, PORTLAND, Moments, Soul, Pave (ПЕЙВ), ТАТУМ, Индиво, Натив, Среда на Лобачевского, Среда на Кутузовском.", "choices": [{"label": "Да", "next": "formaRoute13"}, {"label": "Нет", "next": "formaOther"}]}, "formaRoute13": {"text": "Передай обращение.", "category": "Поддержка Forma", "sub": "Вопросы по заселению", "tag": "Где находится офис заселения"}, "formaCheck14": {"text": "Это один из проектов Forma? FORST, PORTLAND, Moments, Soul, Pave (ПЕЙВ), ТАТУМ, Индиво, Натив, Среда на Лобачевского, Среда на Кутузовском.", "choices": [{"label": "Да", "next": "formaRoute14"}, {"label": "Нет", "next": "formaOther"}]}, "formaRoute14": {"text": "Передай обращение.", "category": "Поддержка Forma", "sub": "Вопросы по заселению", "tag": "Как можно попасть в детский сад"}, "formaOther": {"text": "Отработай запрос на своей стороне по действующему процессу."}, "dates": {"text": "Что уточняет клиент?", "choices": [{"label": "Когда начнётся заселение", "next": "datesFact"}, {"label": "Не пришло СМС о переносе", "next": "datesSms"}, {"label": "Вопрос по проекту Forma", "next": "formaCheck0"}]}, "datesFact": {"text": "В объекте недвижимости заполнена «Дата (факт)» начала заселения?", "choices": [{"label": "Да", "next": "datesType"}, {"label": "Нет", "next": "datesNegative"}]}, "datesType": {"text": "Какой «Тип заселения» указан в объекте недвижимости (ОН) по этой сделке?", "choices": [{"label": "Онлайн-заселение", "next": "datesInform"}, {"label": "Гибридное заселение", "next": "datesInform"}], "help": "type"}, "datesInform": {"text": "Сориентируй клиента по порядку и срокам заселения согласно БЗ. На приёмку даётся два месяца с начала заселения."}, "datesNegative": {"text": "Клиент выражает негатив по срокам?", "choices": [{"label": "Да", "next": "datesWork"}, {"label": "Нет", "next": "kbHelp"}]}, "datesWork": {"text": "Отработай возражение по БЗ. Помогло?", "choices": [{"label": "Да", "next": "close"}, {"label": "Нет", "next": "datesRoute"}]}, "datesSms": {"text": "Проверь отправку СМС в CRM. СМС отправлено?", "choices": [{"label": "Да", "next": "datesSent"}, {"label": "Нет", "next": "datesRoute"}]}, "datesSent": {"text": "Назови дату и время отправки СМС. При необходимости продублируй его по рабочему процессу."}, "datesRoute": {"text": "Передай обращение.", "category": "Заселение онлайн", "sub": "Вопрос клиента по ОН при Онлайн", "tag": "Сроки заселения", "note": "Опиши ситуацию и результат проверки. Если клиент выражал негатив, отметь это."}, "unusualPackage": {"text": "Уточни, какой документ лишний или какого не хватает. Маршрут для такого комплекта пока согласуем с лидером. Передай ей название документа и экран сделки через «Оценить ответ»."}, "waitAppPassport": {"text": "Попроси клиента прислать в чат сканы всех страниц паспорта. Сообщи, что ожидаешь документы для внесения изменений, и закрой чат по регламенту."}, "onsite": {"text": "При офлайн-заселении АПП подписывают на встрече. Вопрос по акту передай менеджеру по заселению."}, "hybridUnknownDoc": {"text": "Уточни название документа. Справочник задаёт отдельные маршруты для АПП, БГ, ДУ и ИПУ. Для другого приложения передай лидеру название документа и суть ошибки через «Оценить ответ»."}, "criticalOtherDocs": {"text": "Передай обращение.", "category": "Заселение онлайн", "sub": "Вопрос клиента по ОН при Онлайн", "tag": "Комплектность и корректировки документов", "note": "Обязательно укажи, что клиент критичный и отработка не помогла."}};
+
+/* Демо-скрипты для клиента: в реальном справочнике их заполняет лидер в поле «Скрипт для клиента» */
+const SCRIPTS = {
+  self: 'Вы можете самостоятельно скорректировать комплект документов в личном кабинете или мобильном приложении ПИК: раздел «Заселение» → «Документы». Если что-то не получится — напишите, помогу.',
+  mail: 'Направим документы вам на электронную почту, чтобы вы могли повторно с ними ознакомиться. Перед подписанием вы сможете удалить ранее одобренные документы в личном кабинете.',
+  online: 'Спасибо, что написали! Передал ваш вопрос по документам профильному специалисту — он свяжется с вами в течение одного рабочего дня. Если появятся детали, пишите сюда.',
+  archive: 'Документы уже подписаны, поэтому изменить комплект по запросу на удаление, к сожалению, не получится. Если есть вопросы по содержанию — подскажу, что можно сделать дальше.'
+};
+
+/* Демо-сделка (то, что сейчас вытягивает нода «Чтение CRM») */
+const DEAL = {
+  id:'4815162', addr:'ЖК «Ярославский», корп. 2 · кв. 147', client:'Смирнова Е. В.',
+  screen:'Ожидание исправления пакета документов', screenIdx:5, screenTotal:11,
+  fields:[
+    ['Дом','Ярославский, к. 2'],
+    ['Тип заселения','Онлайн-заселение','o'],
+    ['Начало заселения (факт)','14.10.2026'],
+    ['Окончание заселения (план)','20.12.2026'],
+    ['РВЭ','02.09.2026','g'],
+    ['ЗОС','28.08.2026','g'],
+    ['Доплата / возврат БТИ','+ 18 400 ₽','a'],
+    ['Передача объекта','Не передан','r']
+  ]
+};
+
+const ICONS = {doc:'🗂',signed:'✎',critical:'!',uk:'🏢',postError:'↺',products:'＋',missing:'⌕',bti:'₽',inspection:'◎',forma:'◆',dates:'◷'};
+const SUBS  = {doc:'ДС, пакет на заселение, УК',signed:'После или до подписи АПП',critical:'Негатив, отказ от правок',uk:'Бланк голосования, ДУ',postError:'Исправление после АПП',products:'ПИК-Обмеры, ремонт',missing:'Неверные или нет файлов',bti:'Реквизиты, возврат денег',inspection:'Акт осмотра, замечания',forma:'Проект Forma',dates:'Перенос, СМС'};
+
+const S = { view:'chat', deal:null, turns:[], at:null, histIdx:0, typing:false, sel:['start'], pick:[], q:'' };
+const $ = s => document.querySelector(s);
+const esc = s => String(s??'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const isLeaf = k => !(KB[k] && KB[k].choices && KB[k].choices.length);
+
+const HISTORY = [
+  {t:'Удалить документы по заселению',s:'Передай обращение · 11:42',c:'var(--acc)'},
+  {t:'Возврат БТИ не поступил',s:'Ответ найден · 10:58',c:'var(--grn)'},
+  {t:'Не пришло СМС о переносе',s:'Ответ найден · 10:21',c:'var(--grn)'},
+  {t:'ПИК-Обмеры, благодарность',s:'Передай обращение · 09:47',c:'var(--acc)'},
+  {t:'Ошибка в АПП после подписи',s:'Не нашёл ответ · 09:30',c:'var(--red)'}
+];
+
+/* какой вариант подсказать по данным сделки */
+function suggest(key, choice){
+  if(!S.deal) return false;
+  const st = KB[key];
+  if(st.help==='stage' || /экран/i.test(st.text)) return choice.label.toLowerCase()===DEAL.screen.toLowerCase();
+  if(/type/i.test(st.help||'') || /Тип заселения/.test(st.text)) return choice.label.toLowerCase().startsWith('онлайн');
+  return false;
+}
+
+function toast(t){ const el=$('#toast'); el.querySelector('span').textContent=t; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('on'),2200); }
+function copy(t,msg){ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(()=>{}).finally(()=>toast(msg||'Скопировано')); }
+
+/* ── chat logic ───────────────────── */
+function ask(key){
+  S.typing=true; render();
+  setTimeout(()=>{ S.typing=false; S.turns.push({k:key}); S.at=key; render(); scrollEnd(); }, 420);
+}
+function pick(ti, ci){
+  const turn=S.turns[ti]; if(turn.picked!=null) return;
+  const ch=KB[turn.k].choices[ci]; turn.picked=ci;
+  S.turns.push({me:ch.label}); ask(ch.next); render(); scrollEnd();
+}
+function stepBack(){
+  // убрать последний вопрос и выбор перед ним
+  let i=S.turns.length-1; while(i>=0 && S.turns[i].k===undefined) i--;
+  if(i<=0) return;
+  S.turns.splice(i); let j=S.turns.length-1; while(j>=0 && S.turns[j].k===undefined){S.turns.pop(); j--;}
+  if(S.turns.length){ S.turns[S.turns.length-1].picked=null; S.at=S.turns[S.turns.length-1].k; }
+  render();
+}
+function freeText(txt){
+  txt=txt.trim(); if(!txt) return;
+  S.turns.push({me:txt});
+  if(/crm|deal|сделк/i.test(txt) && /https?:\/\//.test(txt)){ attachDeal(); return; }
+  // имитация: правила по ключевым словам → иначе GigaChat подбирает тему
+  const low=txt.toLowerCase(); let best=null,score=0;
+  for(const [k,v] of Object.entries(KB)){ for(const c of v.choices||[]){ const w=c.label.toLowerCase().split(/[^а-яёa-z]+/).filter(x=>x.length>3); const s=w.filter(x=>low.includes(x.slice(0,5))).length; if(s>score){score=s;best=k;} } }
+  S.lastSrc = score>=2 ? 'Правило справочника' : 'GigaChat подобрал тему';
+  ask(best && score ? best : 'start');
+}
+function attachDeal(){
+  S.deal=DEAL; render(); toast('Сделка 4815162 подтянута из CRM');
+}
+function newDialog(){ S.turns=[]; S.at=null; S.lastSrc=null; render(); }
+function scrollEnd(){ requestAnimationFrame(()=>{ const s=$('.scroll'); if(s) s.scrollTop=s.scrollHeight; }); }
+
+/* ── renderers ─────────────────────── */
+function render(){
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on', b.dataset.v===S.view));
+  $('#app').classList.toggle('wide', S.view!=='chat');
+  $('#hist').innerHTML = HISTORY.map((h,i)=>`<button class="${i===S.histIdx&&S.view==='chat'&&!S.turns.length?'':''}"><b><span class="dot" style="background:${h.c}"></span>${esc(h.t)}</b><small>${esc(h.s)}</small></button>`).join('');
+  if(S.view==='chat'){ $('#main').innerHTML = chatView(); $('#side').innerHTML = sideView(); bindChat(); }
+  if(S.view==='admin'){ $('#main').innerHTML = adminView(); bindAdmin(); }
+  if(S.view==='stats'){ $('#main').innerHTML = statsView(); }
+}
+
+function topBar(title, right=''){
+  return `<div class="top"><h2>${title}</h2><span class="pill live">GigaChat на связи</span><span class="sp"></span>${right}</div>`;
+}
+
+function chatView(){
+  const right = S.turns.length ? `<button class="ghost" id="restart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg>Начать заново</button>` : '';
+  let body='';
+  if(!S.turns.length){
+    const st=KB.start;
+    body = `<div class="hero"><div class="eyebrow">Онлайн-заселение · база знаний v16</div>
+      <h1>Что случилось<br><span>у клиента?</span></h1>
+      <p>Опиши ситуацию своими словами, вставь ссылку на сделку или выбери тему. Дальше помогу плашками — шаг за шагом до готового ответа.</p></div>
+      <div class="topics">${st.choices.map((c,i)=>`<button class="topic" data-start="${i}"><span class="ic">${ICONS[c.next]||'•'}</span><span><b>${esc(c.label)}</b><small>${esc(SUBS[c.next]||'')}</small></span></button>`).join('')}</div>
+      <div class="freq"><span>Часто спрашивают:</span><button data-ft="Клиент просит удалить документы по заселению">удалить документы по заселению</button><button data-ft="Не поступил возврат денег по БТИ">возврат по БТИ не пришёл</button><button data-ft="Не пришло СМС о переносе заселения">не пришло СМС о переносе</button></div>`;
+  } else {
+    body = S.turns.map((t,i)=>turnView(t,i)).join('') + (S.typing?`<div class="msg"><span class="bot-ava">${spark()}</span><div class="typing"><i></i><i></i><i></i></div></div>`:'');
+  }
+  return topBar('Помощник по процессам', right) +
+    `<div class="scroll"><div class="inner">${body}</div></div>
+     <div class="composer"><div class="comp">
+       <textarea id="ta" rows="1" placeholder="Опиши ситуацию или вставь ссылку на сделку…"></textarea>
+       ${S.deal?'':'<button class="crm" id="crmBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>Сделка CRM</button>'}
+       <button class="send" id="send" aria-label="Отправить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+     </div><div class="under"><span><kbd>1</kbd>–<kbd>9</kbd> выбрать плашку</span><span><kbd>Esc</kbd> шаг назад</span><span><kbd>Shift</kbd>+<kbd>Enter</kbd> новая строка</span></div></div>`;
+}
+function spark(){ return `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z"/></svg>`; }
+
+function turnView(t,i){
+  if(t.me!==undefined) return `<div class="msg me"><div class="bub">${esc(t.me)}</div></div>`;
+  const st=KB[t.k]; if(!st) return '';
+  const last = i===S.turns.length-1;
+  if(isLeaf(t.k)) return `<div class="msg"><span class="bot-ava">${spark()}</span><div class="bub">${answerView(t.k)}</div></div>`;
+  const helpTxt = st.help==='stage' ? '<b>Где найти:</b> карточка сделки → вкладка «Действия» → последний переход на экран до времени сообщения клиента.' : (/type/i.test(st.help||'') ? '<b>Где найти:</b> связанный объект недвижимости → поле «Тип заселения».' : '');
+  const crmHint = S.deal && st.choices.some(c=>suggest(t.k,c)) ? `<div class="hint">✦ <span>По сделке ${DEAL.id} подходит подсвеченный вариант. Проверь и выбери.</span></div>` : (helpTxt?`<div class="hint">ⓘ <span>${helpTxt}</span></div>`:'');
+  return `<div class="msg"><span class="bot-ava">${spark()}</span><div class="bub">
+    <div class="q"><p>${esc(st.text)}</p>${crmHint}</div>
+    <div class="chips ${t.picked!=null?'done':''}">${st.choices.map((c,ci)=>`<button class="chip ${t.picked===ci?'picked':''} ${t.picked==null&&suggest(t.k,c)?'sug':''}" data-t="${i}" data-c="${ci}" ${t.picked!=null?'disabled':''}>${last&&ci<9?`<span class="kbd">${ci+1}</span>`:''}${esc(c.label)}</button>`).join('')}</div>
+    ${i===0&&S.lastSrc?`<div class="meta"><span class="src"><i></i>${S.lastSrc}</span></div>`:''}
+    ${last&&S.turns.length>1?'<button class="back" id="back">← Шаг назад</button>':''}
+  </div></div>`;
+}
+
+function answerView(k){
+  const st=KB[k]; const route = st.category;
+  const sc = SCRIPTS[k];
+  const path = pathText();
+  return `<div class="ans">
+    <div class="ans-h"><span class="badge ${route?'':'g'}">${route?'Обращение':'Ответ'}</span><small>${esc(path)}</small></div>
+    <div class="ans-b"><p class="lead">${esc(st.text)}</p>
+      ${route?`<dl class="route"><div><dt>Категория</dt><dd>${esc(st.category)}</dd></div><div><dt>Подкатегория</dt><dd>${esc(st.sub)}</dd></div><div><dt>Тег</dt><dd>${esc(st.tag)}</dd></div>${st.group?`<div><dt>Группа</dt><dd>${esc(st.group)}</dd></div>`:''}</dl>`:''}
+      ${st.note?`<div class="note">✍ <span>${esc(st.note)}</span></div>`:''}
+      ${sc?`<div class="script"><h5>Скрипт для клиента</h5><p>${esc(sc)}</p><div class="row"><button class="btn acc" data-copy="script">Скопировать скрипт</button><button class="btn dk" data-copy="soft">Мягче</button><button class="btn dk" data-copy="short">Короче</button></div></div>`:''}
+    </div>
+    <div class="ans-f"><span>Помогло?</span><button class="fb" data-fb="1">👍 Да</button><button class="fb no" data-fb="0">👎 Нет</button><span class="sp"></span>
+      ${route?'<button class="btn ln" data-copy="route">Скопировать маршрут</button>':''}<button class="btn ln" id="restart2">Новый вопрос</button></div>
+  </div>`;
+}
+function pathLabels(){ return S.turns.filter(t=>t.me!==undefined).map(t=>t.me); }
+function pathText(){ const p=pathLabels(); return p.length?p.join(' → '):''; }
+
+function sideView(){
+  const d=S.deal;
+  const dealCard = d ? `<div class="card"><h4>Карточка CRM<span class="sp"></span><a href="#" onclick="return false">Открыть в CRM ↗</a></h4>
+      <div class="deal"><div class="id">№ ${d.id}</div><div class="addr">${esc(d.addr)}</div></div>
+      <div class="screen"><small>Экран заселения · ${d.screenIdx} из ${d.screenTotal}</small><b>${esc(d.screen)}</b>
+        <div class="steps">${Array.from({length:d.screenTotal},(_,i)=>`<i class="${i<d.screenIdx-1?'f':i===d.screenIdx-1?'c':''}"></i>`).join('')}</div></div>
+      <dl class="kv">${d.fields.map(f=>`<div><dt>${esc(f[0])}</dt><dd>${f[2]?`<span class="tag ${f[2]}">${esc(f[1])}</span>`:esc(f[1])}</dd></div>`).join('')}</dl></div>`
+    : `<div class="card"><h4>Карточка CRM</h4><p class="empty">Сделка не прикреплена. С ней помощник сам подскажет экран и тип заселения.</p><button class="btn acc" id="crmBtn2" style="margin-top:4px">Прикрепить ссылку</button></div>`;
+  const p=S.turns.filter(t=>t.k!==undefined);
+  const trail = p.length ? `<div class="card"><h4>Алгоритм диалога<span class="sp"></span><a href="#" id="toAdmin">В справочник ↗</a></h4><div class="trail">${
+    p.map((t,i)=>{ const st=KB[t.k]; const leaf=isLeaf(t.k); const ch=t.picked!=null?st.choices[t.picked].label:null;
+      return `<div class="st ${leaf?'end':ch?'ch':''}"><small>${esc(st.text.length>70?st.text.slice(0,68)+'…':st.text)}</small>${ch?`<b>${esc(ch)}</b>`:leaf?'<b>Готовый ответ</b>':'<b style="color:var(--mut)">ждёт выбора…</b>'}</div>`;}).join('')
+  }</div></div>` : '';
+  const stat = `<div class="card"><h4>Моя смена</h4><div class="stat"><div><b>23</b><small>вопроса решено</small></div><div><b>1:40</b><small>ср. время до ответа</small></div><div><b>4,2</b><small>шага в среднем</small></div><div><b style="color:var(--grn)">91%</b><small>«помогло»</small></div></div></div>`;
+  return dealCard + trail + stat;
+}
+
+function bindChat(){
+  const ta=$('#ta');
+  ta.addEventListener('input',()=>{ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,160)+'px';});
+  ta.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault(); const v=ta.value; ta.value=''; freeText(v);} });
+  $('#send').onclick=()=>{ const v=ta.value; ta.value=''; freeText(v); };
+  document.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>{ const c=KB.start.choices[+b.dataset.start]; S.turns=[{k:'start',picked:+b.dataset.start},{me:c.label}]; ask(c.next); });
+  document.querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>freeText(b.dataset.ft));
+  document.querySelectorAll('.chip[data-t]').forEach(b=>b.onclick=()=>pick(+b.dataset.t,+b.dataset.c));
+  document.querySelectorAll('#restart,#restart2').forEach(b=>b.onclick=newDialog);
+  const bk=$('#back'); if(bk) bk.onclick=stepBack;
+  document.querySelectorAll('#crmBtn,#crmBtn2').forEach(b=>b.onclick=()=>$('#ov').classList.add('on'));
+  document.querySelectorAll('[data-fb]').forEach(b=>b.onclick=()=>{ b.parentNode.querySelectorAll('.fb').forEach(x=>x.classList.remove('on')); b.classList.add('on'); toast(b.dataset.fb==='1'?'Спасибо! Отметили ответ полезным':'Передали лидеру: ответ требует правки'); });
+  document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{
+    const k=S.at, st=KB[k], m=b.dataset.copy;
+    if(m==='route') copy([st.category,st.sub,st.tag,st.group].filter(Boolean).join('\n'),'Маршрут скопирован');
+    else if(m==='script') copy(SCRIPTS[k],'Скрипт скопирован — вставь в чат клиенту');
+    else toast(m==='soft'?'GigaChat перепишет мягче (в прототипе — заглушка)':'GigaChat сократит текст (в прототипе — заглушка)');
+  });
+  const ta2=$('#toAdmin'); if(ta2) ta2.onclick=e=>{e.preventDefault(); S.sel=['start']; S.pick=[]; for(const t of S.turns){ if(t.k&&t.picked!=null){ S.pick.push(t.picked); S.sel.push(KB[t.k].choices[t.picked].next);} } S.view='admin'; render(); scrollCols(); };
+}
+
+/* ── admin ─────────────────────────── */
+const PARENTS={}; for(const [k,v] of Object.entries(KB)) for(const c of v.choices||[]) (PARENTS[c.next]=PARENTS[c.next]||[]).push(k);
+function pathTo(key){ // BFS от start
+  const prev={start:null}, q=['start'];
+  while(q.length){ const k=q.shift(); if(k===key) break; for(const c of (KB[k]||{}).choices||[]) if(!(c.next in prev)){prev[c.next]=k;q.push(c.next);} }
+  if(!(key in prev)) return ['start'];
+  const p=[]; for(let k=key;k;k=prev[k]) p.unshift(k); return p;
+}
+function setPath(p){ S.sel=p; S.pick=p.slice(1).map((k,i)=>KB[p[i]].choices.findIndex(c=>c.next===k)); }
+function scrollCols(){ requestAnimationFrame(()=>{const w=document.querySelector('.cols'); if(w) w.scrollLeft=w.scrollWidth;}); }
+function kindOf(k){ const v=KB[k]; if(!v) return ['x','нет шага']; if(!isLeaf(k)) return ['q',(v.choices.length)+' вар.']; return v.category?['t','обращение']:['e','ответ']; }
+function adminView(){
+  const cols = S.sel.map((k,ci)=>{
+    const v=KB[k]; if(!v) return '';
+    if(isLeaf(k)) return `<div class="col leaf"><div class="qh"><small>Конечный ответ</small>${esc(v.text)}</div>${v.category?`<div style="padding:4px 10px 8px;font-size:12.5px;color:var(--mut)">${esc(v.category)} · ${esc(v.tag||'')}</div>`:''}</div>`;
+    return `<div class="col"><div class="qh"><small>Шаг ${ci+1} · вопрос бота</small>${esc(v.text)}</div>${
+      v.choices.map((c,i)=>{const [kc,kt]=kindOf(c.next); return `<button class="opt ${S.pick[ci]===i?'on':''}" data-col="${ci}" data-i="${i}" data-next="${esc(c.next)}">${esc(c.label)}<span class="k ${kc}">${kt}</span></button>`;}).join('')}</div>`;
+  }).join('');
+  const cur=S.sel[S.sel.length-1], v=KB[cur]||{};
+  const crumbs = S.sel.map((k,i)=>{ const lbl = i===0?'Старт':(KB[S.sel[i-1]].choices[S.pick[i-1]]||{}).label||k; return `<button data-crumb="${i}">${esc(lbl)}</button>`; }).join('<i>›</i>');
+  const res = S.q.length>1 ? searchKB(S.q) : [];
+  const ed = `<aside class="editor">
+    <div class="eyebrow">${isLeaf(cur)?(v.category?'Обращение':'Ответ'):'Вопрос с плашками'}</div>
+    <h3>${esc(S.sel.length>1 ? KB[S.sel[S.sel.length-2]].choices[S.pick[S.sel.length-2]].label : 'Начало сценария')}</h3>
+    ${S.sel.length>1?`<div class="sub" style="margin-bottom:4px">Ответ на вопрос: «${esc(KB[S.sel[S.sel.length-2]].text)}»</div>`:''}<div class="sub">id: <code>${esc(cur)}</code> · ведут сюда: ${(PARENTS[cur]||[]).length||0} шаг(а)</div>
+    <div class="fld"><label>${isLeaf(cur)?'Текст ответа':'Вопрос бота'}</label><textarea rows="3">${esc(v.text)}</textarea></div>
+    ${!isLeaf(cur)?`<div class="fld"><label>Плашки</label><div class="chiprow">${v.choices.map(c=>`<span>${esc(c.label)}</span>`).join('')}<span class="add">+ плашка</span></div></div>`:''}
+    ${isLeaf(cur)?`<div class="fld"><label>Скрипт для клиента · с кнопкой «Скопировать»</label><textarea rows="4" placeholder="Необязательно. Появится под ответом у менеджера.">${esc(SCRIPTS[cur]||'')}</textarea></div>`:''}
+    ${v.category?`<div class="fld"><label>Маршрут обращения</label><div class="two"><input value="${esc(v.category)}"><input value="${esc(v.sub||'')}"></div><div class="two" style="margin-top:8px"><input value="${esc(v.tag||'')}"><input value="${esc(v.group||'')}" placeholder="Группа"></div></div><div class="fld"><label>Подсказка для обращения</label><textarea rows="2" placeholder="Что указать в обращении">${esc(v.note||'')}</textarea></div>`:''}
+    ${cur==='start'?`<div class="fld"><label>Примеры первого сообщения</label><div class="chiprow"><span>«клиент хочет удалить доки»</span><span>«не пришли деньги БТИ»</span><span>«перенесли заселение, смс нет»</span><span class="add">+ пример</span></div></div>`:''}
+    <div class="ver"><label style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:800;color:var(--mut)">История версий</label>
+      <div><span class="n">v16</span><span><b>Иванна Фролова</b><small>Скрипт для «ПИК-Обмеры → Благодарность» · 27.11, 14:33</small></span></div>
+      <div><span class="n">v15</span><span><b>Антон Соловьёв</b><small>Поля РВЭ, ЗОС, БТИ в карточке CRM · 27.11, 12:10</small></span></div>
+      <div><span class="n">v14</span><span><b>Иванна Фролова</b><small>Новая ветка «Сроки заселения или СМС» · 26.11, 18:02</small></span></div>
+    </div>
+    <div class="pubbar"><span style="font-size:12.5px;color:var(--mut)">Черновик · не опубликован</span><span class="sp"></span><button class="btn ln" id="testBtn">Проверить</button><button class="btn acc" id="pubBtn">Опубликовать</button></div>
+  </aside>`;
+  return topBar('Справочник сценариев', '<span class="pill">231 шаг · 102 ответа</span>') +
+   `<div class="admin"><div class="cols-wrap">
+      <div class="searchbar"><label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" placeholder="Найти шаг: «ПИК-Обмеры благодарность», «РВЭ», «СМС»…" value="${esc(S.q)}"></label><button class="btn acc">+ Новая ветка</button></div>
+      ${res.length?`<div class="res">${res.map(r=>`<button data-jump="${esc(r.k)}">${r.html}<small>${esc(r.path)}</small></button>`).join('')}</div>`:''}
+      <div class="crumbs">${crumbs}</div>
+      <div class="cols">${cols}</div>
+    </div>${ed}</div>`;
+}
+function searchKB(q){
+  const words=q.toLowerCase().split(/\s+/).filter(Boolean); const out=[];
+  for(const [k,v] of Object.entries(KB)){
+    const p=pathTo(k); const labels=p.slice(1).map((x,i)=>(KB[p[i]].choices.find(c=>c.next===x)||{}).label||x);
+    const hay=(labels.join(' ')+' '+v.text).toLowerCase();
+    if(words.every(w=>hay.includes(w))){
+      let h=esc(labels[labels.length-1]||v.text); for(const w of words) h=h.replace(new RegExp('('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig'),'<mark>$1</mark>');
+      out.push({k,html:h,path:labels.join(' → ')});
+      if(out.length>=6) break;
+    }
+  }
+  return out;
+}
+function bindAdmin(){
+  document.querySelectorAll('.opt[data-col]').forEach(b=>b.onclick=()=>{ const c=+b.dataset.col; S.sel=S.sel.slice(0,c+1); S.pick=S.pick.slice(0,c); S.pick[c]=+b.dataset.i; S.sel.push(b.dataset.next); render(); scrollCols(); });
+  document.querySelectorAll('[data-crumb]').forEach(b=>b.onclick=()=>{ S.sel=S.sel.slice(0,+b.dataset.crumb+1); S.pick=S.pick.slice(0,S.sel.length-1); render(); });
+  document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>{ setPath(pathTo(b.dataset.jump)); S.q=''; render(); scrollCols(); });
+  const q=$('#q'); q.oninput=()=>{ S.q=q.value; const pos=q.selectionStart; render(); const n=$('#q'); n.focus(); n.setSelectionRange(pos,pos); };
+  $('#pubBtn').onclick=()=>toast('Опубликовано как v17 — менеджеры видят изменения сразу');
+  $('#testBtn').onclick=()=>{ S.view='chat'; S.turns=[]; let prev=null; for(const [n,k] of S.sel.entries()){ if(prev){ const i=S.pick[n-1]; S.turns.push({k:prev,picked:i}); S.turns.push({me:KB[prev].choices[i].label}); } prev=k; } S.turns.push({k:prev}); S.at=prev; render(); scrollEnd(); };
+}
+
+/* ── analytics ─────────────────────── */
+function statsView(){
+  const top=[['Удалить документы',412],['Сроки заселения или СМС',318],['Реквизиты и возврат БТИ',264],['Замечания и акт осмотра',191],['Дополнительные продукты',143],['Ошибка после подписания АПП',97]];
+  const mx=top[0][1];
+  const days=[['пн',182],['вт',214],['ср',236],['чт',251],['пт',268],['сб',96],['вс',61]];
+  const dm=Math.max(...days.map(d=>d[1]));
+  return topBar('Аналитика помощника','<span class="pill">Последние 7 дней</span>') + `<div class="scroll"><div class="an">
+    <div class="eyebrow">Пилот · группа онлайн-заселения <span class="demo">демо-данные</span></div>
+    <h1 style="font-size:40px;font-weight:900;letter-spacing:-.045em;margin:10px 0 20px;line-height:1.05">Помощник закрыл <span style="color:var(--acc)">1 308</span> вопросов</h1>
+    <div class="kpis">
+      <div class="kpi dk"><small>Дошли до ответа</small><b>87%</b><span class="d up">▲ 6 п.п. к прошлой неделе</span></div>
+      <div class="kpi"><small>Среднее время до ответа</small><b>1:52</b><span class="d up">▲ быстрее на 24 с</span></div>
+      <div class="kpi"><small>Отметили «помогло»</small><b>91%</b><span class="d up">▲ 3 п.п.</span></div>
+      <div class="kpi"><small>Ответ не найден</small><b>47</b><span class="d dn">▼ 3 новые темы</span></div>
+    </div>
+    <div class="grid2">
+      <div class="panel"><h4>С чем приходят чаще всего</h4><p class="s">Первая выбранная тема или тема, которую определил GigaChat</p>
+        ${top.map(([t,v])=>`<div class="bar"><span>${t}</span><span class="t"><i style="width:${v/mx*100}%"></i></span><b>${v}</b></div>`).join('')}</div>
+      <div class="panel"><h4>Диалоги по дням</h4><p class="s">Сегодня — 268, пик недели</p>
+        <div class="spark">${days.map((d,i)=>`<div class="${i===4?'today':''}"><i style="height:${d[1]/dm*100}%"></i><small>${d[0]}</small></div>`).join('')}</div></div>
+    </div>
+    <div class="grid2">
+      <div class="panel"><h4>Чего нет в справочнике</h4><p class="s">Вопросы, где менеджер не нашёл ответ. Готовые кандидаты в новые ветки</p>
+        <div class="gap"><q>клиент хочет перенести дату осмотра на выходные</q><small>14 раз</small><button class="btn ln">Создать ветку</button></div>
+        <div class="gap"><q>в ЛК не отображается доверенность второго собственника</q><small>9 раз</small><button class="btn ln">Создать ветку</button></div>
+        <div class="gap"><q>можно ли подписать АПП по доверенности без ЭЦП</q><small>6 раз</small><button class="btn ln">Создать ветку</button></div>
+      </div>
+      <div class="panel"><h4>Ответы, которые не помогли</h4><p class="s">👎 от менеджеров — стоит переписать</p>
+        <div class="gap"><q>Ошибка после АПП → Персональные данные</q><small>38% 👎</small></div>
+        <div class="gap"><q>БТИ → Возврат не поступил → Срок не прошёл</q><small>22% 👎</small></div>
+        <div class="gap"><q>Forma → Вопрос по проекту</q><small>17% 👎</small></div>
+      </div>
+    </div>
+  </div></div>`;
+}
+
+/* ── global ────────────────────────── */
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{ S.view=b.dataset.v; render(); if(S.view==='admin') scrollCols(); });
+$('#newDlg').onclick=()=>{ S.view='chat'; newDialog(); };
+$('#ovNo').onclick=()=>$('#ov').classList.remove('on');
+$('#ovOk').onclick=()=>{ $('#ov').classList.remove('on'); attachDeal(); };
+document.addEventListener('keydown',e=>{
+  if(S.view!=='chat' || e.target.tagName==='TEXTAREA' || e.target.tagName==='INPUT') return;
+  if(e.key==='Escape') stepBack();
+  const n=+e.key; if(n>=1&&n<=9){ const ti=S.turns.length-1, t=S.turns[ti]; if(t&&t.k&&!isLeaf(t.k)&&t.picked==null&&KB[t.k].choices[n-1]) pick(ti,n-1); }
+});
+render();
+</script>
+</body>
+</html>
