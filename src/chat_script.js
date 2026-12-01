@@ -1,0 +1,237 @@
+<script>
+const CFG={key:'',url:"https://cc-tgbot.pik.ru/n8n/webhook/scp-api"};try{CFG.key=sessionStorage.getItem('scp-pass')||''}catch{}
+const KB=__KB__;
+function norm(s){return String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9]+/g,' ').trim()}
+function same(a,b){return norm(a)===norm(b)}
+function clientChanged(text){
+ const t=norm(text);
+ if(/(?:^| )не (?:друг|нов|следующ)/.test(t))return false;
+ return /(?:^| )(?:друг(?:ой|ая|ого|ому|ую)|нов(?:ый|ая|ого|ому|ую)|следующ(?:ий|ая|его|ему|ую)) (?:клиент|сделк)/.test(t)||/^(?:сменить сделку|сменить клиента)$/.test(t)
+}
+function resetCase(state,text,record){
+ const old=state.facts?.record;
+ if(clientChanged(text)||(old&&record&&(old.entity!==record.entity||old.id.toLowerCase()!==record.id.toLowerCase()))){
+ state.step='start';state.facts={note:'Новая сделка. Прикрепи ссылку или укажи данные вручную.'};state.trail=[];state.unknown=false;return true
+ }return false
+}
+function rule(step,text){
+ const t=norm(text);
+ if(step==='start'){
+ const services=[[/пик обмер|уточненн.*план|обмерн.*план/, 'measure'],[/пик оценк|оценк.*недвижим/, 'valuation'],[/техническ.*документац|техплан/, 'techdocs'],[/налогов.*вычет/, 'tax'],[/продленн.*гарант/, 'warranty'],[/страхован|полис/, 'insurance']];
+ if(/(?:^| )forma(?: |$)|форст|портланд|лобачевского|кутузовском/.test(t))return 'forma';
+ if(/срок.*заселен|смс.*перенос|перенос.*заселен/.test(t))return 'dates';
+ if(services.some(([test])=>test.test(t)))return 'products';
+ if(/бти/.test(t)&&/реквизит|возврат|заявлен|не поступ/.test(t))return 'bti';
+ if(/акт.*осмотр|замечани/.test(t)&&!/фамили|паспорт/.test(t))return 'inspection';
+ if(/ипу|вкладыш|дкп|прям.*продаж/.test(t))return 'missing';
+ if(/отказ.*(сам|коммент)|критич.*коммент/.test(t))return 'critical';
+ if(/почему.*(ук|управля)|подписант/.test(t))return 'uk';
+ const act=/(?:^| )(?:апп|акт(?:е|а)?)(?: |$)/.test(t);
+const signed=/(?:после подписания|уже подписан|уже подписал|подписан(?:ы|а)?(?: |$)|подписали)/.test(t)&&!/(?:не |до )подпис|еще предстоит подпис/.test(t);
+if(act&&signed&&/ошиб|опечат|неверн|перепут|исправ|поправ/.test(t))return 'postError';
+ if(/ошиб|измен|исправ|скоррект/.test(t))return 'signed';
+ if(/удал|убра|убер|исключ/.test(t))return 'doc';
+ }
+ if(step==='postError'&&/фамили|отчеств|паспортн|прописк|(?:^| )фио(?: |$)/.test(t)&&!/(не связ|не в фамил|не в паспорт|фамили.{0,8}верн)/.test(t))return 'postPassport';
+ if(step==='complete'||step==='cross'||step==='missing'){
+ const meter=/ипу|счетчик|прибор.*учет/.test(t);
+ if(/дкп|купл.*продаж|прям.*продаж/.test(t)&&/акт|апп|подпис/.test(t))return 'saleTransfer';
+ if(meter&&/не хвата|нет |отсут|не загруз|не наш|не вид|пропал/.test(t))return 'meterSignature';
+ if(meter&&/вкладыш|показан|неверн|перепут|не совпад/.test(t))return 'meterCheck';
+ if(/после подпис|уже подпис|акт подписан|подписали/.test(t)&&/ошиб|опечат|неверн|исправ|поправ/.test(t))return 'postError';
+ }
+ if(step==='products'){
+ const services=[[/пик обмер|уточненн.*план|обмерн.*план/, 'measure'],[/пик оценк|оценк.*недвижим/, 'valuation'],[/техническ.*документац|техплан/, 'techdocs'],[/налогов.*вычет/, 'tax'],[/продленн.*гарант/, 'warranty'],[/страхован|полис/, 'insurance']];
+ const matches=services.filter(([test])=>test.test(t));return matches.length===1?matches[0][1]:null;
+ }
+ if(step==='doc'){
+ if(/дс|доп.*соглаш|продлен|гост/.test(t))return 'ds';
+ if(/бг|(^| )ду( |$)|голосован|договор.*упр/.test(t))return 'stageUK';
+ if(/документ.*заселен/.test(t))return 'stage';
+ }
+ return null
+}
+async function advance(kb,state,input,classify){
+ let {step='start',facts={}}=state;
+ if(!kb[step]?.choices)step='start';
+ let text=input.text||'',choice=input.choice;
+ if(step==='complete'&&same(choice,'Другая ситуация'))return {step:'cross',facts,trail:[]};
+ const trail=[];
+ for(let i=0;i<3;i++){
+ const item=kb[step], options=item.choices||[];
+ if(item.help==='type'&&/^офлайн(?: |$)/.test(norm(choice||text)))return {step:'onsite',facts,trail};
+ if(!options.length)break;
+ if(choice==='?'||same(text,'Не знаю'))return {step,facts,trail,unknown:true};
+ let match=options.find(o=>same(o.label,choice||text));
+ if(!match&&!choice&&text){
+ let target=rule(step,text);
+ match=options.find(o=>o.next===target);
+ if(!match&&classify){const label=await classify(step,item,text);match=options.find(o=>o.label===label)}
+ }
+ if(!match)break;
+ trail.push({step,answer:match.label,source:input.source==='crm'?'crm_confirmed':'manager'});
+ step=match.next;
+ if(choice||!['doc','postError','products'].includes(step))break;
+ }
+ return {step,facts,trail}
+}
+function output(kb,state){
+ const item=kb[state.step];
+ let prompt=item.text;if(state.unknown){prompt=({signed:'Открой в сделке «Действия» и проверь, есть ли в истории «Подпись АПП квартиры». Если история недоступна, передай случай лидеру через «Оценить ответ».',postPassport:'Проверь в чате, присылал ли клиент сканы всех страниц паспорта. После проверки выбери ответ здесь.',task:'Проверь открытые задачи сделки по этому же вопросу. До проверки отложи создание обращения.'})[state.step]||(item.help==='stage'?'Открой «Действия» в сделке и сверь последний переход на экран к моменту сообщения клиента. Выбери найденное название или приложи ссылку на сделку.':item.help==='type'?'Открой объект недвижимости из сделки, посмотри поле «Тип заселения» и выбери его значение.':'Данных пока недостаточно. Уточни это условие у клиента или лидера и вернись к выбору ниже.');}else if(state.step==='postPassport'&&state.trail?.some(t=>t.step==='postError'&&t.source==='manager')&&state.trail.length>1){prompt='Сверь ошибку в документе с данными CRM. '+prompt;}const rows=[prompt,...[['Рабочая группа',item.group],['Категория',item.category],['Подкатегория',item.sub],['Тег',item.tag],['Что указать в описании',item.note]].filter(x=>x[1]).map(x=>x.join(' — '))];
+ return {step:state.step,script:typeof item.script==='string'?item.script.trim():'',text:rows.join('\n'),options:(item.choices||[]).map(o=>o.label),help:item.help,facts:state.facts||{},notice:state.notice||'',unknown:!!state.unknown,terminal:!item.choices}
+}
+
+const el=id=>document.getElementById(id);
+function element(tag,txt,cls){const e=document.createElement(tag);if(txt)e.textContent=txt;if(cls)e.className=cls;return e}
+function button(label,fn,cls){const b=element('button',label,cls);b.type='button';b.onclick=fn;return b}
+let key='scp-studio-v9-'+CFG.key.slice(-10);
+const blank=()=>({id:crypto.randomUUID(),turn:0,messages:[],view:output(KB,{step:'start'}),state:{step:'start'}});
+let chat;try{chat=JSON.parse(sessionStorage.getItem(key))}catch{}chat=chat||blank();
+let busy=false,stars=0;
+function persist(){try{sessionStorage.setItem(key,JSON.stringify(chat))}catch{}}
+function cleanText(s){return s.replace(/https?\\:/gi,v=>v.replace('\\','')).replace(/\\&/g,'&').replace(/&amp;/g,'&')}
+function crmUrl(text){const m=cleanText(text).match(/https?:\/\/[^\s<>]+/i);if(!m)return null;try{const u=new URL(m[0].replace(/[),.;]+$/,''));const id=(u.searchParams.get('id')||'').replace(/[{}]/g,'');const entity=u.searchParams.get('etn');if(u.origin!=='https://crm.onlinecrm.tech'||u.pathname!=='/main.aspx'||!['mcdsoft_contract','mcdsoft_property'].includes(entity)||!/^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(id))return null;return {id,entity,url:u.href}}catch{return null}}
+function crmDate(value){const m=String(value).match(/^\/Date\((\d+)(?:[+-]\d+)?\)\/$/);const t=m?new Date(Number(m[1])):String(value).includes('T')?new Date(value):null;return t&&!isNaN(t)?new Intl.DateTimeFormat('ru',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Moscow'}).format(t):value}
+function dealFields(f){
+ const c=f.card||{};
+ const amounts=c.btiAmount?[['Сумма доплаты (возврата) БТИ',c.btiAmount]]:[['Доплата БТИ',c.btiSurcharge],['Возврат БТИ',c.btiRefund]];
+ return [
+  ['Дом',c.house],
+  ['Дата начала заселения (факт)',c.settlementStart],
+  ['Дата окончания заселения (план)',c.settlementEnd],
+  ['Тип заселения',f.type],
+  ['Экран заселения',f.stage],
+  ['Время перехода',f.date&&crmDate(f.date)],
+  ['Дата распоряжения о вводе в эксплуатацию (факт)',c.commissioning],
+  ['Дата ЗОС (факт)',c.zos],
+  ...amounts,
+  ['Передача объекта',c.handover],
+  ['Способ подписания',f.signing]
+ ].filter(([,value])=>value);
+}
+function details(f){
+ if(!f?.record)return f?.note||'Сделка пока не прикреплена.';
+ return [f.record.entity==='mcdsoft_property'?'Объект недвижимости':'Сделка',...dealFields(f).map(([label,value])=>label+' · '+value),f.note].filter(Boolean).join('\n');
+}
+function factsCard(f){
+ const host=el('facts'),open=el('crmOpen');host.replaceChildren();open.hidden=true;
+ if(!f?.record){host.append(element('p',f?.note||'Сделка пока не прикреплена. Вставь ссылку — помощник прочитает экран, тип заселения и даты.','empty'));return}
+ const r=f.record,c=f.card||{},deal=element('div','','deal');
+ deal.append(element('div',r.entity==='mcdsoft_property'?'Объект недвижимости':'Сделка','id'));if(c.house)deal.append(element('div',c.house,'addr'));
+ if(f.stage){const s=element('div','','screen');s.append(element('small','Экран заселения'),element('b',f.stage));if(f.date)s.append(element('span','Переход · '+crmDate(f.date)));deal.append(s)}
+ const dl=element('dl','','kv');
+ for(const [label,value] of dealFields(f)){if(label==='Дом'||label==='Экран заселения'||label==='Время перехода')continue;const d=element('div'),dd=element('dd');if(label==='Тип заселения'||label==='Способ подписания')dd.append(element('span',value,'tag '+(/офлайн/i.test(value)?'a':label==='Тип заселения'?'o':'g')));else dd.textContent=value;d.append(element('dt',label),dd);dl.append(d)}
+ if(dl.children.length)deal.append(dl);if(f.note)deal.append(element('div',f.note,'note'));host.append(deal);
+ open.href=r.url||('https://crm.onlinecrm.tech/main.aspx?etn='+r.entity+'&id='+r.id+'&pagetype=entityrecord');open.hidden=false;
+}
+function trailCard(){
+ const host=el('trail');host.replaceChildren();const ms=chat.messages;
+ for(let i=0;i<ms.length;i++){const m=ms[i];if(m.me||m.crm)continue;const next=ms.slice(i+1).find(x=>x.me);const st=element('div','','st'+(next?' ch':m.end?' end':''));
+  st.append(element('small',m.text.split('\n')[0].slice(0,110)),next?element('b',next.text.replace(/https?:\/\/\S+/gi,'').trim()||'Ссылка CRM'):element('b',m.end?'Готово':'Ожидает ответа',m.end?'':'w'));host.append(st)}
+ el('trailCard').hidden=!host.children.length;
+}
+function addClientScript(box,text){
+ if(!text)return;
+ const section=element('section','','client-script');
+ const title=element('strong','Скрипт для клиента');
+ const content=element('p',text);
+ const copy=button('⧉ Скопировать скрипт',async()=>{
+  try{await navigator.clipboard.writeText(text);copy.textContent='✓ Скопировано'}
+  catch{
+   const field=element('textarea');
+   field.value=text;field.readOnly=true;field.setAttribute('aria-label','Скрипт для копирования');
+   section.append(field);field.focus();field.select();
+   copy.textContent='Нажми Ctrl+C';copy.disabled=true;
+  }
+ },'btn acc');
+ section.append(title,content,copy);box.append(section);
+}
+function showChoices(v){const host=el('choices');host.replaceChildren();host.className='';if(!v.options.length)return;
+const f=v.facts||{},candidate=v.help==='type'?f.type:v.help==='stage'&&v.step!=='signed'?f.stage:null;
+const pick=v.options.find(s=>same(s,candidate));if(pick)host.append(button('Подтвердить · '+pick,()=>submit(pick,pick,'crm'),'suggest'));
+const first=v.step==='start',long=!first&&v.options.length>8,box=element('div','',long?'list':first?'cards':'pills');if(first&&!chat.turn)host.className='first';
+const fill=q=>{box.replaceChildren();v.options.forEach((s,i)=>{if(!norm(s).includes(norm(q)))return;const b=button(s,()=>submit(s,s));if(first)b.textContent=({'Отказывается сам вносить комментарии':'Отказ от самостоятельной правки','Задаёт вопрос о документах УК':'Вопрос о документах УК','Изменить данные в документах':'Исправить данные'})[s]||s;if(first)b.prepend(element('i',['−','✎','↺','?','≡'][i]||'·'));if(!first&&!long)b.style.animationDelay=(i*25)+'ms';box.append(b)});if(!box.children.length)box.append(element('p','Совпадений нет.'))};fill('');
+if(long){const d=element('details','','picker');d.append(element('summary',v.help==='stage'?(pick?'Выбрать другой экран':'Выбрать экран вручную'):'Все варианты · '+v.options.length));const filter=element('input');filter.placeholder=v.help==='stage'?'Поиск по названию экрана':'Поиск по вариантам';filter.oninput=()=>fill(filter.value);d.append(filter,box);host.append(d)}else host.append(box);
+if(!first&&!v.unknown)host.append(button('Не знаю — подскажи, где посмотреть',()=>submit('Не знаю','?'),'alt'));
+}
+const BOT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4z"/></svg>';
+function feedbackBar(bar){
+ const lbl=element('span','Ответ помог?','lbl'),up=button('👍',async()=>{if(!CFG.key||up.disabled)return;up.disabled=down.disabled=true;try{await api({action:'feedback',turn:chat.turn,stars:5,comment:''});up.classList.add('on');lbl.textContent='Спасибо!'}catch(e){up.disabled=down.disabled=false;el('status').textContent=e.message}},'btn ln fb'),down=button('👎',()=>{stars=2;rating();el('dialog').showModal();el('comment').focus()},'btn ln fb');
+ up.setAttribute('aria-label','Ответ помог');down.setAttribute('aria-label','Ответ не помог');bar.append(element('span','','sp'),lbl,up,down);
+}
+function message(m){
+ if(m.crm)return element('div',m.text,'crmrow');
+ const row=element('div','',m.me?'msg me':'msg');
+ if(m.me){const b=element('div',m.text,'bubble');if(crmUrl(m.text)){b.textContent=m.text.replace(/https?:\/\/\S+/gi,'').trim();if(b.textContent)b.append(element('br'));b.append(element('span',crmUrl(m.text).entity==='mcdsoft_contract'?'↗  Сделка CRM':'↗  Объект CRM','linkchip'))}row.append(b);return row}
+ const av=element('div','','bot');av.innerHTML=BOT;row.append(av);
+ const route=m.text.startsWith('Передай обращение.\n');
+ if(!route&&!m.end&&!m.script){row.append(element('div',m.text,'bubble'));return row}
+ const card=element('div','','ans'),head=element('div','','ans-h'),body=element('div','','ans-b');
+ let lead=m.text,fields=[];if(route){[lead,...fields]=m.text.split('\n')}
+ head.append(element('span',route?'Обращение в SD':m.end?'Готовый ответ':'Подсказка','badge'+(route?'':' g')),element('small',route?'Маршрут по ОЗ · проверь поля перед созданием':m.end?'Конец алгоритма':'Можно отправить клиенту'));
+ body.append(element('p',lead,'lead'));
+ if(fields.length){const dl=element('div','','route');for(const r of fields){const [name,...value]=r.split(' — ');const d=element('div');d.append(element('small',name),element('b',value.join(' — ')));dl.append(d)}body.append(dl)}
+ addClientScript(body,m.script);card.append(head,body);
+ if(route||m.end){const actions=element('div','','sdactions');
+  if(route){const open=element('a','Мои обращения в SD ↗','btn ln');
+   open.href='https://sd.picompany.ru/#data/oa.1/lst.901/s%3Dds.9408%20Asc%20false&sk%3D0&t%3D50&g%3Dds.9346%20Asc%20false&a%3Dds.9346%20Count';open.target='_blank';open.rel='noopener noreferrer';
+   const copy=button('⧉ Скопировать маршрут',async()=>{try{await navigator.clipboard.writeText(fields.join('\n'));copy.textContent='✓ Скопировано'}catch{const area=element('textarea','','field');area.value=fields.join('\n');area.readOnly=true;area.setAttribute('aria-label','Маршрут для копирования');actions.after(area);area.focus();area.select();copy.textContent='Нажми Ctrl+C';copy.disabled=true}},'btn ln');
+   actions.append(open,copy)}
+  if(m===chat.messages[chat.messages.length-1])feedbackBar(actions);
+  if(actions.children.length)card.append(actions)}
+ row.append(card);return row
+}
+async function loadCatalog(){
+ if(!CFG.key||chat.turn)return;
+ const current=chat.id;
+ try{
+  const {view}=await api({action:'catalog'});
+  if(chat.id===current&&!chat.turn&&!busy&&view?.options){chat.view=view;draw();}
+ }catch{}
+}
+function draw(){el('intro').hidden=!!chat.turn;el('log').replaceChildren();for(const m of chat.messages){el('log').append(message(m))}showChoices(chat.view);factsCard(chat.view.facts);trailCard();el('sideAttach').textContent=chat.view.facts?.record?'Сменить сделку':'Прикрепить ссылку';el('sideAttach').className=chat.view.facts?.record?'btn ln':'btn acc';el('status').textContent=chat.view.notice||'';el('rate').disabled=!chat.turn;el('fresh2').hidden=!chat.turn;el('mode').textContent=CFG?'Помощник менеджера':'Локальный просмотр';el('scroll').scrollTop=el('scroll').scrollHeight}
+async function api(p){const r=await fetch(CFG.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({...p,key:CFG.key,id:chat.id})});if(!r.ok)throw Error('Сервер вернул HTTP '+r.status);const obj=await r.json();if(obj.error){if(['KEY_FORMAT','NOT_INSTALLED','EXPIRED'].includes(obj.code)){el('passHint').textContent=obj.code==='EXPIRED'?'Пропуск истёк. Попроси организатора продлить доступ.':'Проверь код пилота.';el('passBox').showModal()}throw Error(obj.error)}return obj}
+async function submit(raw,choice,source){
+ const v=chat.view,f=v.facts||{},known=v.help==='type'?f.type:v.help==='stage'&&v.step!=='signed'?f.stage:null;
+ if(!busy&&choice&&choice!=='?'&&!source&&known&&v.options.includes(choice)&&!same(choice,known)){
+ el('diffText').textContent='В CRM — «'+known+'». Выбрано вручную — «'+choice+'». Продолжить с выбранным значением?';
+ el('diffCancel').onclick=()=>el('override').close();el('diffUse').onclick=()=>{el('override').close();submit(raw,choice,'manual')};el('override').showModal();return
+ }if(busy||!raw.trim())return;const text=cleanText(raw.trim()),record=crmUrl(text);
+ if(!choice&&!source&&!record&&f.record&&!v.options.length&&!clientChanged(text)){
+   const box=el('sameDeal');
+   el('sameYes').onclick=()=>{box.close();submit(raw,null,'same')};
+   el('sameNo').onclick=()=>{box.close();chat=blank();submit(raw,null,'new')};
+   box.showModal();return;
+ }
+if(/https?:\/\//i.test(text)&&!record){el('status').textContent='Нужна ссылка CRM на сделку или объект недвижимости.';return}
+busy=true;const draft=el('question').value;el('question').value='';el('question').disabled=true;
+const controls=[...document.querySelectorAll('#send button,#fresh,#sideAttach,#rate')];const before=controls.map(b=>b.disabled);controls.forEach(b=>b.disabled=true);el('status').textContent='';
+el('intro').hidden=true;el('choices').hidden=true;const pending=message({me:true,text}), waiting=element('div','','waiting');waiting.setAttribute('role','status');waiting.append(element('i'),element('i'),element('i'),element('span',record?'Читаю карточку CRM…':'Готовлю ответ…'));el('log').append(pending,waiting);el('scroll').scrollTop=el('scroll').scrollHeight;
+try{let v;if(CFG)v=await api({action:'turn',turn:chat.turn+1,text,choice,source});else{resetCase(chat.state,text,record);chat.state=await advance(KB,chat.state,{text:text.replace(/https?:\/\/\S+/gi,''),choice,source});if(record)chat.state.facts={record,note:'Локальный просмотр. Чтение карточки доступно в n8n.'};v=output(KB,chat.state)}
+if(!Array.isArray(v.options))throw Error('Не удалось прочитать ответ вебхука.');
+chat.turn++;chat.messages.push({me:true,text:choice&&chat.view.help==='stage'&&chat.view.step!=='signed'&&source!=='crm'&&choice!=='?'?'Выбранный экран · '+text:text});if(record)chat.messages.push({crm:true,text:details(v.facts)});
+const candidate=v.help==='type'?v.facts?.type:v.help==='stage'&&v.step!=='signed'?v.facts?.stage:null;
+const question=!v.unknown&&candidate&&v.options.some(o=>same(o,candidate))?'В CRM найдено значение «'+candidate+'». Подтвердить его для этого вопроса?':v.text;
+chat.messages.push({text:question,script:v.script||'',end:!!v.terminal});chat.view=v;el('question').value='';persist();draw()
+}catch(e){pending.remove();waiting.remove();el('question').value=draft||text;el('intro').hidden=!!chat.turn;el('status').textContent='Ответ не получен. '+e.message}finally{busy=false;el('choices').hidden=false;el('question').disabled=false;controls.forEach((b,i)=>b.disabled=before[i]);el('rate').disabled=!chat.turn;el('scroll').scrollTop=el('scroll').scrollHeight;el('question').focus()}}
+el('send').onsubmit=e=>{e.preventDefault();submit(el('question').value)};el('question').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();submit(el('question').value)}};
+el('attach').onclick=el('sideAttach').onclick=()=>{if(busy)return;el('urlError').textContent='';el('urlBox').value='';el('attachBox').showModal();el('urlBox').focus()};el('back').onclick=()=>el('attachBox').close();el('read').onclick=()=>{const rec=crmUrl(el('urlBox').value);if(!rec){el('urlError').textContent='Проверь адрес. Нужна ссылка на сделку или объект CRM.';return}el('attachBox').close();submit([el('question').value.trim(),rec.url].filter(Boolean).join(' '))};
+el('fresh2').onclick=()=>el('fresh').click();el('fresh').onclick=()=>{if(busy)return;chat=blank();el('question').value='';persist();draw();loadCatalog()};
+el('rate').onclick=()=>{stars=0;rating();el('dialog').showModal()};el('cancel').onclick=()=>el('dialog').close();
+function rating(){el('save').disabled=!stars;el('stars').replaceChildren(...[1,2,3,4,5].map(n=>{const b=button(n<=stars?'★':'☆',()=>{stars=n;rating()});b.setAttribute('aria-label',String(n)+' из 5');return b}))}rating();
+el('save').onclick=async()=>{el('save').disabled=true;try{if(CFG)await api({action:'feedback',turn:chat.turn,stars,comment:el('comment').value});else{chat.feedback={stars,comment:el('comment').value};persist()}el('dialog').close();el('status').textContent='Оценка сохранена.';stars=0;el('comment').value=''}catch(e){el('dialog').close();el('status').textContent=e.message}finally{rating()}};draw();
+
+
+const passBox=el('passBox');
+passBox.oncancel=e=>e.preventDefault();
+el('passForm').onsubmit=e=>{
+  e.preventDefault();
+  const code=el('passCode').value.trim();
+  if(!/^[a-f0-9]{64}$/.test(code)){el('passHint').textContent='Скопируй код целиком.';return}
+  CFG.key=code;
+  key='scp-studio-v9-'+code.slice(-10);
+  try{sessionStorage.setItem('scp-pass',code);chat=JSON.parse(sessionStorage.getItem(key))||blank()}catch{chat=blank()}
+  el('passCode').value='';el('passHint').textContent='';passBox.close();draw();loadCatalog()
+};
+if(!CFG.key)passBox.showModal();else loadCatalog();
+</script></html>

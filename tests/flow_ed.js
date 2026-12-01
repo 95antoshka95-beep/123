@@ -1,0 +1,10 @@
+const {chromium}=require('playwright');const L=require('/tmp/w/logic.js');
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1600,height:1000}});
+p.on('pageerror',e=>console.log('PAGEERR',e.message));
+await p.route('**/scp-editor-api',r=>{const q=JSON.parse(r.request().postData());r.fulfill({json:{ok:true,version:42,document:JSON.parse(JSON.stringify(L.KB)),history:[{id:42,author:'a.ivanova',created_at:'2026-11-30T09:12:00Z'},{id:41,author:'p.smirnov',created_at:'2026-11-27T15:40:00Z'}]}})});
+await p.goto('file:///tmp/w/ed_new.html');await p.screenshot({path:'/tmp/w/e1.png'});
+await p.fill('#author','a.ivanova');await p.fill('#secret','x');await p.click('#login button');await p.waitForTimeout(500);
+await p.fill('#search','обращение УК');await p.waitForTimeout(200);await p.click('#items button >> nth=0');await p.waitForTimeout(200);
+await p.screenshot({path:'/tmp/w/e2.png'});
+await p.fill('#search','');await p.click('#items button >> nth=0');await p.fill('#text','Что хочет сделать клиент?');await p.waitForTimeout(200);
+await p.screenshot({path:'/tmp/w/e3.png'});await b.close()})();

@@ -1,0 +1,177 @@
+<script>
+const EDITOR_API='https://cc-tgbot.pik.ru/n8n/webhook/scp-editor-api';
+const el=id=>document.getElementById(id);
+const fields=['text','script','category','sub','tag','group','note'];
+let key='',author='',documentData={},id='start',version=0,dirty=false,busy=false,pending=null;
+let paths=new Map();
+function branchIndex(kb){
+ const paths=new Map();
+ for(const first of kb.start?.choices||[]){
+  if(!Object.hasOwn(kb,first.next)||first.next==='start')continue;
+  const queue=[{id:first.next,path:[{from:'start',label:first.label,to:first.next}]}];
+  const seen=new Set([first.next]);
+  const add=(id,path)=>{
+   if(!paths.has(id))paths.set(id,new Map());
+   paths.get(id).set(JSON.stringify(path),path);
+  };
+  add(first.next,queue[0].path);
+  for(let i=0;i<queue.length;i++){
+   const {id,path}=queue[i];
+   const ancestors=new Set(['start',...path.map(edge=>edge.to)]);
+   for(const choice of kb[id].choices||[]){
+    if(!Object.hasOwn(kb,choice.next)||ancestors.has(choice.next))continue;
+    const next=[...path,{from:id,label:choice.label,to:choice.next}];
+    add(choice.next,next);
+    if(seen.has(choice.next))continue;
+    seen.add(choice.next);queue.push({id:choice.next,path:next});
+   }
+  }
+ }
+ return new Map([...paths].map(([id,paths])=>[id,[...paths.values()].sort((a,b)=>a.length-b.length)]));
+}
+function pathName(path){return path.map(edge=>edge.label||'Плашка без текста').join(' → ')}
+function flag(value){dirty=value;el('publish').disabled=busy||!dirty}
+async function api(payload){
+ const result=await fetch(EDITOR_API,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({key,...payload})});
+ if(!result.ok)throw Error('Сервер редактора вернул '+result.status);
+ const data=await result.json();
+ if(!data.ok)throw Error(data.error||'Редактор не получил ответ.');
+ return data;
+}
+function label(step){return step.text.trim().slice(0,72)||'Новый шаг'}
+function drawList(){
+ const normalize=s=>s.toLowerCase().replace(/ё/g,'е');
+ const terms=normalize(el('search').value.trim()).split(/\s+/).filter(Boolean);
+ const entries=[];
+ for(const [k,s] of Object.entries(documentData)){
+  const common=[k,s.text,s.category,s.sub,s.tag,s.note,s.script].filter(Boolean).join(' ');
+  const routes=paths.get(k)||[];
+  const matching=routes.find(path=>terms.every(term=>normalize(common+' '+pathName(path)).includes(term)));
+  if(!matching&&!terms.every(term=>normalize(common).includes(term)))continue;
+  const path=matching||routes[0];
+  const button=document.createElement('button'), title=document.createElement('span'), detail=document.createElement('small');
+  const titleText=/^передай обращение[.!]?$/i.test(s.text.trim())&&path?s.sub||s.category||path.at(-1).label:label(s);
+  title.textContent=titleText;
+  detail.textContent=path?pathName(path):k==='start'?'Стартовый экран':'Нет перехода с начала диалога';
+  button.setAttribute('aria-current',String(k===id));
+  button.onclick=()=>{id=k;for(const item of el('items').children)item.setAttribute('aria-current',String(item===button));drawStep()};
+  button.append(title,detail);entries.push(button);
+ }
+ el('items').replaceChildren(...entries);
+}
+function openStep(step){
+ if(!Object.hasOwn(documentData,step))return;
+ id=step;drawList();drawStep();
+ el('text').focus();
+}
+function drawPaths(){
+ const host=el('paths');
+ const routes=paths.get(id)||[];
+ host.replaceChildren();
+ if(!routes.length){
+  host.textContent=id==='start'?'Стартовый экран. Ниже можно редактировать первый вопрос и его плашки.':'Чтобы увидеть алгоритм, добавь переход к этому шагу из существующей ветки.';
+  return;
+ }
+ const hint=document.createElement('p');
+ hint.textContent='Нажми «Открыть шаг», чтобы изменить вопрос или его плашки.';
+ host.append(hint);
+ const list=document.createElement('ol');
+ list.className='editor-timeline';
+ function drawRoute(route){
+  list.replaceChildren(...route.map((edge,i)=>{
+   const row=document.createElement('li');
+   const title=document.createElement('strong');
+   title.textContent=i===0?'Старт чата':'Вопрос помощника';
+   const question=document.createElement('p');
+   question.textContent=documentData[edge.from].text;
+   const answer=document.createElement('p');
+   answer.textContent='Выбор менеджера: '+(edge.label||'Плашка без текста');
+   answer.className='timeline-answer';
+   const edit=document.createElement('button');
+   edit.type='button';edit.className='btn sm';edit.textContent='Открыть шаг';
+   edit.onclick=()=>openStep(edge.from);
+   row.append(title,question,answer,edit);
+   return row;
+  }));
+  const last=document.createElement('li');
+  const title=document.createElement('strong');
+  title.textContent=documentData[id].choices?.length?'Следующий вопрос · открыт ниже':'Ответ помощника · открыт ниже';
+  const answer=document.createElement('p');
+  const step=documentData[id];
+  answer.textContent=[step.text,...[step.category,step.sub,step.tag].filter(Boolean)].join('\n');
+  last.append(title,answer);list.append(last);
+ }
+ if(routes.length>1){
+  const label=document.createElement('label');
+  label.className='editor-field';label.textContent='Ветка';
+  const select=document.createElement('select');
+  select.replaceChildren(...routes.map((route,i)=>new Option(pathName(route),String(i))));
+  select.onchange=()=>drawRoute(routes[Number(select.value)]);
+  label.append(select);host.append(label);
+ }
+ drawRoute(routes[0]);host.append(list);
+}
+function updatePaths(){
+ paths=branchIndex(documentData);drawList();drawPaths();
+}
+function drawStep(){
+ const step=documentData[id];
+ if(!step)return;
+ el('stepId').textContent=id;
+ drawPaths();
+ for(const f of fields)el(f).value=step[f]||'';
+ el('choices').replaceChildren(...(step.choices||[]).map((c,i)=>{
+  const row=document.createElement('div');row.className='editor-opt';
+  const input=document.createElement('input');input.value=c.label;input.maxLength=255;input.placeholder='Текст плашки';input.setAttribute('aria-label','Текст плашки');
+  input.oninput=()=>{c.label=input.value;flag(true);updatePaths()};
+  const target=document.createElement('select');target.setAttribute('aria-label','Следующий шаг');
+  target.replaceChildren(...Object.entries(documentData).map(([k,v])=>new Option(label(v)+' · '+k,k)));
+  target.value=c.next;target.onchange=()=>{c.next=target.value;flag(true);updatePaths()};
+  const remove=document.createElement('button');remove.className='btn';remove.textContent='Убрать';remove.onclick=()=>{step.choices.splice(i,1);flag(true);updatePaths();drawStep()};
+  row.append(input,target,remove);return row;
+ }));
+}
+function apply(data){
+ documentData=data.document;version=Number(data.version);pending=null;
+ if(!Object.hasOwn(documentData,id))id='start';
+ el('version').textContent='Версия '+version;
+ el('history').replaceChildren(...data.history.map(r=>{
+  const li=document.createElement('li');
+  const t=new Date(r.created_at);
+  li.textContent='Версия '+r.id+' · '+r.author+' · '+(Number.isNaN(t.valueOf())?r.created_at:new Intl.DateTimeFormat('ru',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Moscow'}).format(t));
+  return li;
+ }));
+ flag(false);updatePaths();drawStep();
+}
+el('login').onsubmit=async e=>{
+ e.preventDefault();if(busy)return;busy=true;
+ key=el('secret').value.trim();author=el('author').value.trim();
+ el('loginStatus').textContent='Загружаю…';
+ try{
+  if(!/^[a-z0-9][a-z0-9_.@-]{0,79}$/i.test(author))throw Error('Проверь логин Genesys.');
+  apply(await api({action:'read'}));el('secret').value='';el('login').hidden=true;el('main').hidden=false;
+ }catch(e){el('loginStatus').textContent=e.message;key=''}
+ finally{busy=false;flag(dirty)}
+};
+el('search').oninput=drawList;
+for(const f of fields)el(f).oninput=()=>{documentData[id][f]=el(f).value;flag(true);drawList();drawPaths()};
+el('new').onclick=()=>{id='step'+Date.now();documentData[id]={text:''};el('search').value='';flag(true);drawList();drawStep();el('text').focus();el('status').textContent='Чтобы новый шаг появился в помощнике, добавь плашку со ссылкой на него в нужной ветке.'};
+el('add').onclick=()=>{(documentData[id].choices||=[]).push({label:'',next:'close'});flag(true);updatePaths();drawStep()};
+el('refresh').onclick=async()=>{
+ if(busy||(dirty&&!confirm('Загрузить текущую версию из базы? Правки на этой странице будут потеряны.')))return;
+ busy=true;flag(dirty);
+ try{apply(await api({action:'read'}));el('status').textContent='Актуальная версия загружена.'}
+ catch(e){el('status').textContent=e.message}finally{busy=false;flag(dirty)}
+};
+el('publish').onclick=async()=>{
+ if(busy||!dirty)return;
+ const snapshot=JSON.stringify(documentData);
+ if(!pending||pending.snapshot!==snapshot)pending={snapshot,requestId:crypto.randomUUID()};
+ busy=true;flag(true);el('main').inert=true;el('status').textContent='Публикую…';
+ try{
+  apply(await api({action:'publish',author,parent:version,requestId:pending.requestId,document:JSON.parse(snapshot)}));
+  el('status').textContent='Версия '+version+' опубликована.';
+ }catch(e){el('status').textContent=e.message}
+ finally{el('main').inert=false;busy=false;flag(dirty)}
+};
+</script></body></html>
