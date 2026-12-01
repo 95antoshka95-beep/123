@@ -26,7 +26,9 @@ if (await $page.$('input[type="password"]')) return [{ json: { note:'CRM зап�
 const rec={id:a.record_id,entity:a.entity};
 const target=SVC.split('/XRMServices')[0]+'/main.aspx?etn='+rec.entity+'&id='+rec.id+'&pagetype=entityrecord';
 await $page.goto(target,{waitUntil:'domcontentloaded',timeout:45000});
-await $page.waitForFunction(()=>Array.from(document.querySelectorAll('iframe')).some(f=>{try{return f.contentDocument?.querySelector('#mcdsoft_settlement_type_d,[id$="_c"][title="Тип заселения"]')||f.contentDocument?.body?.innerText?.includes('Тип заселения')}catch{return false}}),{timeout:15000}).catch(()=>{});
+// Ждём саму форму (подписи полей), а не конкретное поле: если поля нет, раньше теряли 15 секунд.
+await $page.waitForFunction(()=>[document,...Array.from(document.querySelectorAll('iframe')).map(f=>{try{return f.contentDocument}catch{return null}})].some(doc=>doc&&doc.querySelectorAll('[id$="_c"]').length>7),{timeout:15000}).catch(()=>{});
+await new Promise(resolve=>setTimeout(resolve,700));
 let signing='';
 async function readLabeledField(label){
  for(const frame of $page.frames()){
@@ -137,8 +139,8 @@ async function readType(wait){
   await new Promise(resolve=>setTimeout(resolve,400));
  }
 }
-let type=await readType(rec.entity==='mcdsoft_property'?6000:0);
-let stage='',date='',note='';
+let type=await readType(rec.entity==='mcdsoft_property'?2500:0);
+let stage='',date='',note='',propertyId='',debug=null;
 if(rec.entity==='mcdsoft_contract'){
  const selector='#header_notescontrol .tabLink';
  const deadline=Date.now()+12000;
@@ -174,7 +176,7 @@ if(rec.entity==='mcdsoft_contract'){
  else note=hit?'В «Действиях» несколько переходов на разные экраны с одинаковым временем. Сверь порядок записей.':'В «Действиях» не удалось прочитать ни одного завершённого перехода. Проверь, видит ли учётка n8n вкладку и последние шестерёнки.';
 }
 if(rec.entity==='mcdsoft_contract'){
- let propertyId='';
+ propertyId='';
  for(const frame of $page.frames()){
   propertyId=await frame.evaluate(()=>{
    const label=[...document.querySelectorAll('[id$="_c"]')].find(e=>[e.textContent,e.getAttribute('title')].some(s=>/^(?:объект недвижимости|объект|он)$/i.test(s?.trim()||'')));
@@ -194,11 +196,65 @@ if(rec.entity==='mcdsoft_contract'){
    const property=await readCard();
    for(const name of ['house','settlementStart','settlementEnd','commissioning','zos'])if(property[name])card[name]=property[name];
    typeSeen=null;
-   const linked=await readType(4000);
+   const linked=await readType(2500);
    if(linked)type=linked;
   }catch{}
  }
 }
-return [{json:{type,stage,date,signing,card,note:note||(type?'':typeSeen===null?'Поле «Тип заселения» не найдено на форме CRM (CRM_TYPE). Выбери значение вручную.':typeSeen.length?'Поле «Тип заселения» есть, но значение «'+typeSeen[0].slice(0,60)+'» не распознано (CRM_TYPE_VALUE). Выбери значение вручную.':'Поле «Тип заселения» в CRM пустое (CRM_TYPE_EMPTY). Выбери значение вручную.')}}];
+// Запасной путь: поля нет на форме — спрашиваем запись через Web API, там значения приходят с подписями.
+async function apiType(entity,id){
+ return await $page.evaluate(async(entity,id)=>{
+  const out={tried:[],hits:[],keys:[]};
+  const headers={Accept:'application/json','OData-MaxVersion':'4.0','OData-Version':'4.0',Prefer:'odata.include-annotations="OData.Community.Display.V1.FormattedValue"'};
+  for(const version of ['v9.2','v9.0','v8.2','v8.0']){
+   try{
+    const base=location.origin+'/api/data/'+version+'/';
+    const definition=await fetch(base+"EntityDefinitions(LogicalName='"+entity+"')?$select=EntitySetName",{headers,credentials:'include'});
+    out.tried.push(version+':'+definition.status);
+    if(!definition.ok)continue;
+    const set=(await definition.json()).EntitySetName;
+    const response=await fetch(base+set+'('+id+')',{headers,credentials:'include'});
+    out.tried.push(set+':'+response.status);
+    if(!response.ok)continue;
+    const row=await response.json();
+    for(const [key,value] of Object.entries(row)){
+     if(!key.endsWith('@OData.Community.Display.V1.FormattedValue'))continue;
+     const name=key.split('@')[0];
+     if(/заселени/i.test(String(value))||/settl|zasel/i.test(name))out.hits.push(name+'='+String(value).slice(0,60));
+    }
+    out.keys=Object.keys(row).filter(key=>!key.includes('@')&&/settl|zasel|type|tip/i.test(key)).slice(0,40);
+    return out;
+   }catch(error){out.tried.push(version+':'+String(error.message).slice(0,40))}
+  }
+  try{
+   const response=await fetch(location.origin+"/XRMServices/2011/OrganizationData.svc/"+entity+"Set(guid'"+id+"')",{headers:{Accept:'application/json'},credentials:'include'});
+   out.tried.push('odata2011:'+response.status);
+   if(response.ok){const row=(await response.json()).d||{};out.keys=Object.keys(row).filter(key=>/settl|zasel|type|tip/i.test(key)).slice(0,40).map(key=>key+'='+JSON.stringify(row[key]?.Value??row[key]).slice(0,40))}
+  }catch(error){out.tried.push('odata2011:'+String(error.message).slice(0,40))}
+  return out;
+ },entity,id).catch(error=>({tried:['eval:'+String(error.message).slice(0,60)],hits:[],keys:[]}));
+}
+if(!type){
+ const targets=[[rec.entity,rec.id]];
+ if(propertyId)targets.unshift(['mcdsoft_property',propertyId]);
+ debug={api:[]};
+ for(const [entity,id] of targets){
+  const api=await apiType(entity,id);
+  debug.api.push({entity,...api});
+  for(const hit of api.hits){const name=typeName(hit.slice(hit.indexOf('=')+1));if(name){type=name;break}}
+  if(type)break;
+ }
+ if(type)debug=null;
+ else{
+  // Для разбора: какие подписи и вкладки видит учётка n8n на открытой форме.
+  debug.url=$page.url().slice(0,200);debug.labels=[];debug.tabs=[];
+  for(const frame of $page.frames()){
+   const found=await frame.evaluate(()=>{const clean=text=>String(text??'').replace(/\s+/g,' ').trim().slice(0,50);return {labels:[...document.querySelectorAll('[id$="_c"]')].map(e=>clean(e.textContent)||clean(e.getAttribute('title'))).filter(Boolean),tabs:[...document.querySelectorAll('.ms-crm-InlineTabHeaderText,[id^="tab"] h2,.ms-crm-Form-SectionBar')].map(e=>clean(e.textContent)).filter(Boolean)}}).catch(()=>null);
+   if(found){debug.labels.push(...found.labels);debug.tabs.push(...found.tabs)}
+  }
+  debug.labels=[...new Set(debug.labels)].slice(0,200);debug.tabs=[...new Set(debug.tabs)].slice(0,40);
+ }
+}
+return [{json:{type,stage,date,signing,card,debug,note:note||(type?'':typeSeen===null?'Поле «Тип заселения» не найдено на форме CRM (CRM_TYPE). Выбери значение вручную.':typeSeen.length?'Поле «Тип заселения» есть, но значение «'+typeSeen[0].slice(0,60)+'» не распознано (CRM_TYPE_VALUE). Выбери значение вручную.':'Поле «Тип заселения» в CRM пустое (CRM_TYPE_EMPTY). Выбери значение вручную.')}}];
 
 }catch{return [{json:{note:'CRM недоступна. Укажи данные вручную.'}}]}

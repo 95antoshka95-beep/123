@@ -1,4 +1,4 @@
-# Сборка v18: python3 build.py  (из корня репо). Подставляет шаблоны и чтение CRM в ноды воркфлоу v16.
+# Сборка v19: python3 build.py  (из корня репо). Подставляет шаблоны и чтение CRM в ноды воркфлоу v16.
 import json
 r=lambda p:open(p,encoding='utf-8').read()
 t=r('src/chat_tpl.html')
@@ -11,6 +11,11 @@ for n in wf['nodes']:
     if n['name']=='Интерфейс':n['parameters']['jsCode']=code(chat)
     if n['name']=='Интерфейс редактора':n['parameters']['jsCode']=code(r('v17/scp-editor-v17.html'))
     if n['name']=='Чтение CRM':n['parameters']['scriptCode']=r('src/crm_read.js')
-wf['name']=wf['name'].replace('v16','v18')
-open('v18/scp-chat-v18.html','w',encoding='utf-8').write(chat)
-json.dump(wf,open('v18/servis-chaty-pomoshnik-v18.json','w',encoding='utf-8'),ensure_ascii=False,indent=2)
+    if n['name']=='Диалог':n['parameters']['jsCode']=r('src/dialog.js')
+    if n['name']=='Проверка':n['parameters']['jsCode']=r('src/check.js')
+wf['name']=wf['name'].replace('v16','v19')
+open('v19/scp-chat-v19.html','w',encoding='utf-8').write(chat)
+json.dump(wf,open('v19/servis-chaty-pomoshnik-v19.json','w',encoding='utf-8'),ensure_ascii=False,indent=2)
+
+# Серверная логика для тестов — та же, что в ноде «Диалог».
+open('tests/logic.js','w',encoding='utf-8').write('const KB='+r('src/kb_src.txt')+';\n'+r('src/dialog.js').split('\nconst req=')[0]+'\nmodule.exports={KB,advance,output,resetCase,autoSkip,resume};\n')
